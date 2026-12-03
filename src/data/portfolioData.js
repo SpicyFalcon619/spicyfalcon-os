@@ -140,8 +140,8 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       id: 'research-os',
       name: 'research-os',
       type: 'Research Workspace',
-      description: 'A beginner-friendly workspace for learning to find, read and evaluate academic papers: note templates, a literature matrix, a read-only Zotero sync with offline tests in CI, and an AI mentor setup that coaches instead of ghostwriting.',
-      tags: ['Python', 'Zotero', 'GitHub Actions'],
+      description: 'A beginner-friendly workspace for learning to find, read and evaluate academic papers: note templates, a literature matrix, a read-only Zotero sync with offline tests in CI, and an AI mentor setup that coaches instead of ghostwriting. Archived on Zenodo with a DOI (v1.0.0, 10.5281/zenodo.24794310); a learning workspace, not a research result.',
+      tags: ['Python', 'Zotero', 'GitHub Actions', 'Zenodo'],
       link: 'https://github.com/SpicyFalcon619/research-os',
       icon: '/assets/icons/notepad.png'
     },
