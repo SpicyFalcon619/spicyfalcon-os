@@ -14,6 +14,20 @@ const IconLinkedIn = ({ size = 14, color = 'currentColor' }) => (
   </svg>
 );
 
+const IconOrcid = ({ size = 14, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="9.5"/>
+    <path d="M8.8 10.2v6M8.8 7.6v.02M12.2 10.2v6h1.6a3 3 0 0 0 0-6z"/>
+  </svg>
+);
+
+const IconScholar = ({ size = 14, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 9l10-5 10 5-10 5z"/>
+    <path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5M22 9v6"/>
+  </svg>
+);
+
 const IconMail = ({ size = 14, color = 'currentColor' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <rect x="2" y="4" width="20" height="16" rx="2"/>
@@ -156,6 +170,18 @@ const Portfolio = ({ windowData }) => {
               onMouseOver={(e) => e.currentTarget.style.textDecoration = 'underline'}
               onMouseOut={(e) => e.currentTarget.style.textDecoration = 'none'}>
               <IconLinkedIn size={13} color="#a8d4ff" /> LinkedIn
+            </a>
+            <a href={personal.orcid} onClick={(e) => { e.preventDefault(); window.open(personal.orcid, '_blank'); }}
+              style={{ color: '#a8d4ff', fontSize: '12px', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}
+              onMouseOver={(e) => e.currentTarget.style.textDecoration = 'underline'}
+              onMouseOut={(e) => e.currentTarget.style.textDecoration = 'none'}>
+              <IconOrcid size={13} color="#a8d4ff" /> ORCID
+            </a>
+            <a href={personal.scholar} onClick={(e) => { e.preventDefault(); window.open(personal.scholar, '_blank'); }}
+              style={{ color: '#a8d4ff', fontSize: '12px', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}
+              onMouseOver={(e) => e.currentTarget.style.textDecoration = 'underline'}
+              onMouseOut={(e) => e.currentTarget.style.textDecoration = 'none'}>
+              <IconScholar size={13} color="#a8d4ff" /> Google Scholar
             </a>
             <a href={`mailto:${personal.email}`}
               style={{ color: '#a8d4ff', fontSize: '12px', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}

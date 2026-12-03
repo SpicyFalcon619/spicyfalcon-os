@@ -9,6 +9,8 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
     email: 'a.marufhossain619@gmail.com',
     github: 'https://github.com/SpicyFalcon619',
     linkedin: 'https://www.linkedin.com/in/ahmad-maruf-hossain/',
+    orcid: 'https://orcid.org/0009-0007-2157-108X',
+    scholar: 'https://scholar.google.com/citations?user=q3q8rqAAAAAJ',
     instagram: 'https://www.instagram.com/spicy_falconn/',
     avatar: '/assets/avatar.jpg'
   },
