@@ -96,6 +96,9 @@ const Spicetify = ({ windowData }) => {
     const t = tracksRef.current[index];
     if (!t) return;
 
+    // No track has audio (it is not hosted on this site): do nothing instead of skipping forever.
+    if (!tracksRef.current.some((x) => x.previewUrl)) return;
+
     if (!t.previewUrl) {
       setTimeout(() => {
         const nextIdx = shuffleRef.current
@@ -403,6 +406,9 @@ const Spicetify = ({ windowData }) => {
               <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', color: '#fff', marginBottom: 6 }}>Playlist</div>
               <div style={{ fontSize: 42, fontWeight: 900, color: '#fff', lineHeight: 1, marginBottom: 12, letterSpacing: '-1px' }}>HEHEHE</div>
               <div style={{ fontSize: 12, color: '#b3b3b3', marginTop: 2 }}>{tracks.length} songs, perfectly curated for SpicyFalcon OS</div>
+              {tracks.length > 0 && !tracks.some((t) => t.previewUrl) && (
+                <div style={{ fontSize: 11, color: '#b3b3b3', marginTop: 6 }}>Audio is not hosted on this site, so this shows the playlist only.</div>
+              )}
             </div>
           </div>
           <div style={{ padding: '0 18px' }}>

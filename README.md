@@ -38,7 +38,7 @@ npm run dev        # http://localhost:5173
 npm run build      # static output in dist/
 ```
 
-The music player uses its saved playlist locally. To load the live Spotify playlist, set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SPOTIFY_PLAYLIST_ID` in Vercel (see [SETUP_SPICETIFY.md](SETUP_SPICETIFY.md)) and run `vercel dev`.
+The music player shows its saved playlist (titles, artists, covers). The song files are not hosted on the site: they were about 400 MB and made every deployment that large, and they were commercial recordings. Audio only plays when the live Spotify playlist supplies a preview. To load the live Spotify playlist, set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SPOTIFY_PLAYLIST_ID` in Vercel (see [SETUP_SPICETIFY.md](SETUP_SPICETIFY.md)) and run `vercel dev`.
 
 ## Project structure
 
@@ -52,7 +52,7 @@ src/
   store/         window, desktop and settings state (Zustand)
   data/          portfolio content and the saved playlist
 api/             serverless function for the Spotify playlist
-public/          icons, wallpapers, audio, resume.pdf
+public/          icons, wallpapers, album covers, resume.pdf
 ```
 
 [TUTORIAL.md](TUTORIAL.md) walks through how the whole system was built, phase by phase.

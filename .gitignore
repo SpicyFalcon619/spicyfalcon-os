@@ -36,3 +36,6 @@ ehthumbs.db
 
 # Vercel
 .vercel
+
+# Audio files are not hosted on the site (they made every deployment about 400 MB)
+public/audio/
