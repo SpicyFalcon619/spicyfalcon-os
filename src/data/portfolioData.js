@@ -68,7 +68,7 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       description: "Three guides on one shared app. The Java Field Guide follows UIU's OOP courses (CSE 1115/1116) for classmates; the ML Field Guide goes from Python to PyTorch; the AI Engineering guide goes from JavaScript to a React + FastAPI app. Every code block runs in the browser, the output shown is real captured output, and each site has a rail map of progress, a glossary and Ctrl+K search.",
       tags: ['React', 'TypeScript', 'Vite', 'Java', 'Python', 'GitHub Pages'],
       link: 'https://spicyfalcon619.github.io/java-field-guide/',
-      extra: 'Grew out of the OOP notes I wrote for classmates.',
+      extra: 'Grew out of the OOP notes I wrote for classmates. The ML Field Guide is a work in progress and is archived on Zenodo (v0.1.0, DOI 10.5281/zenodo.24795720).',
       icon: '/assets/icons/education.png'
     },
     {
