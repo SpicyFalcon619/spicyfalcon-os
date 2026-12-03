@@ -15,9 +15,8 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
     avatar: '/assets/avatar.jpg'
   },
   research: [
-    { area: 'Human-Computer Interaction', topics: ['Human-centred AI', 'Explainable and controllable AI', 'Interactive ML', 'AR/VR', 'Learning technology'] },
-    { area: 'Artificial Intelligence', topics: ['Machine learning', 'NLP for Bangla and code-mixed Banglish', 'Applied AI with people in the loop'] },
-    { area: 'Systems', topics: ['Blockchain', 'IoT and embedded systems'] }
+    { area: 'AI and Machine Learning', topics: ['Machine learning', 'Large language models', 'Applied AI with people in the loop', 'NLP for Bangla and Banglish'] },
+    { area: 'Human-Computer Interaction', topics: ['Human-centred AI', 'Explainable and controllable AI', 'Interactive ML'] }
   ],
   education: [
     {
