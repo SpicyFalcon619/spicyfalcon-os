@@ -470,5 +470,37 @@
     "duration": 163133,
     "spotifyUrl": "spotify:track:0DwClY2t9YAWHBROMIgrXb",
     "albumArt": "/covers/Ho Hey.jpg"
+  },
+  {
+    "title": "Stay Alive",
+    "artist": "José González",
+    "previewUrl": null,
+    "duration": 266906,
+    "spotifyUrl": "spotify:track:0ZNYGrmcehorhh9JOeg5Iv",
+    "albumArt": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e029ebce3b41d5b9b86d8881be6"
+  },
+  {
+    "title": "Stolen Seasons",
+    "artist": "Hazlett",
+    "previewUrl": null,
+    "duration": 181130,
+    "spotifyUrl": "spotify:track:232GXyfM3dtvhUkQoqZQMI",
+    "albumArt": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02141507f5ce12be550e46282c"
+  },
+  {
+    "title": "Orbiter",
+    "artist": "Noah Kahan",
+    "previewUrl": null,
+    "duration": 286967,
+    "spotifyUrl": "spotify:track:77fL8ATR0dpUDLI0XLmDBV",
+    "albumArt": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02c39789e2dbdad5af5736e07a"
+  },
+  {
+    "title": "Mirrors",
+    "artist": "Justin Timberlake",
+    "previewUrl": null,
+    "duration": 485598,
+    "spotifyUrl": "spotify:track:4rHZZAmHpZrA3iH5zx8frV",
+    "albumArt": "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0256d5fb0cc9cec001d8ae0c8c"
   }
 ]

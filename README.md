@@ -23,7 +23,7 @@ Windows drag, focus, minimise and maximise; icons can be rearranged; right-click
 - **Window manager:** a Zustand store ([`useWindowStore`](src/store/useWindowStore.js)) keeps every open window's position, size and stacking order; the focused window always comes to the front. Dragging uses pointer capture, so a window never drops when the mouse moves fast.
 - **Apps load on demand:** [`AppRouter`](src/components/apps/AppRouter.jsx) lazy-loads each program the first time it is opened, which keeps the first load small.
 - **One source of content:** bio, skills, education and projects live in [`src/data/portfolioData.js`](src/data/portfolioData.js) and feed the portfolio app, Notepad, the Start menu and System Properties.
-- **No secrets in the browser:** the music player asks a small Vercel function ([`api/playlist.js`](api/playlist.js)) for the playlist, so the Spotify credentials stay on the server. Without them it plays a saved playlist.
+- **No secrets and no audio files:** the music player uses Spotify's official embed, so there are no credentials in the browser and no songs stored on the site.
 - **Look and feel:** CSS custom properties recreate Aero glass, with [7.css](https://khang-nd.github.io/7.css/) for period-correct controls and Tabler icons.
 
 ## Tech stack
@@ -38,7 +38,7 @@ npm run dev        # http://localhost:5173
 npm run build      # static output in dist/
 ```
 
-The music player shows its saved playlist (titles, artists, covers). The song files are not hosted on the site: they were about 400 MB and made every deployment that large, and they were commercial recordings. Audio only plays when the live Spotify playlist supplies a preview. To load the live Spotify playlist, set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SPOTIFY_PLAYLIST_ID` in Vercel (see [SETUP_SPICETIFY.md](SETUP_SPICETIFY.md)) and run `vercel dev`.
+The music player plays the songs straight from Spotify through Spotify's official embed player, so no audio is stored on the site. The song list (titles, artists, covers and one Spotify link per song) is saved in `src/data/playlist.json`, matching the Spotify playlist. Visitors who are signed in to Spotify in their browser hear full songs; everyone else hears 30-second previews. The old `api/playlist.js` function is no longer used by the player.
 
 ## Project structure
 

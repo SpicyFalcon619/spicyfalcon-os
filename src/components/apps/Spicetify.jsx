@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import useDesktopStore from '../../store/useDesktopStore';
 import useWindowStore from '../../store/useWindowStore';
 import {
   IconSearch, IconClock,
   IconPlayerPlayFilled, IconPlayerPauseFilled,
   IconPlayerSkipBackFilled, IconPlayerSkipForwardFilled,
-  IconArrowsShuffle, IconRepeat, IconVolume, IconMusic, IconList,
+  IconArrowsShuffle, IconRepeat, IconMusic, IconList,
 } from '@tabler/icons-react';
 import fallbackPlaylist from '../../data/playlist.json';
 
@@ -17,9 +16,25 @@ const fmtMs = (ms) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
+const PLAYLIST_URL = 'https://open.spotify.com/playlist/0ySxXCcrWyvr4ZLiPDR5JD';
+
+// Spotify's official embed player. The songs play from Spotify itself; nothing is hosted here.
+let spotifyApiPromise = null;
+const loadSpotifyApi = () => {
+  if (!spotifyApiPromise) {
+    spotifyApiPromise = new Promise((resolve, reject) => {
+      window.onSpotifyIframeApiReady = (api) => resolve(api);
+      const script = document.createElement('script');
+      script.src = 'https://open.spotify.com/embed/iframe-api/v1';
+      script.async = true;
+      script.onerror = () => { spotifyApiPromise = null; reject(new Error('The Spotify player could not be loaded')); };
+      document.body.appendChild(script);
+    });
+  }
+  return spotifyApiPromise;
+};
+
 const Spicetify = ({ windowData }) => {
-  const globalVolume = useDesktopStore(s => s.globalVolume);
-  const setGlobalVolume = useDesktopStore(s => s.setGlobalVolume);
   const updateWindowSize = useWindowStore(s => s.updateWindowSize);
 
   const [loading, setLoading] = useState(true);
@@ -34,107 +49,43 @@ const Spicetify = ({ windowData }) => {
   const [repeat, setRepeat] = useState(false);
   const [search, setSearch] = useState('');
   const [hoveredIdx, setHoveredIdx] = useState(null);
+  const [embedError, setEmbedError] = useState('');
 
-  const audioRef = useRef(null);
-
-
-
-  useEffect(() => {
-    // Initial fetch
-    let mounted = true;
-
-    const init = async () => {
-      try {
-        let parsedTracks = [];
-
-        try {
-          // The Spotify secret lives only in the serverless function (api/playlist.js), never in the browser.
-          const res = await fetch('/api/playlist');
-          if (!res.ok) throw new Error(`playlist endpoint ${res.status}`);
-          const data = await res.json();
-          if (!Array.isArray(data.tracks) || !data.tracks.length) throw new Error('empty playlist');
-          parsedTracks = data.tracks;
-        } catch (err) {
-          console.warn('Using user-extracted fallback playlist due to Spotify API error:', err.message);
-          parsedTracks = fallbackPlaylist;
-        }
-
-        if (mounted) {
-          setTracks(parsedTracks);
-          setLoading(false);
-        }
-      } catch (err) {
-        if (mounted) {
-          setError('A critical error occurred loading the player.');
-          setLoading(false);
-        }
-      }
-    };
-
-    init();
-
-    return () => { mounted = false; };
-  }, []);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = globalVolume / 100;
-    }
-  }, [globalVolume]);
+  const hostRef = useRef(null);       // the Spotify embed player lives here and stays visible
+  const controllerRef = useRef(null);
+  const pendingRef = useRef(null);    // a song to start as soon as the embed is ready
+  const startedRef = useRef(false);
+  const endedRef = useRef(false);
+  const posRef = useRef(0);
 
   const idxRef = useRef(idx);
   const shuffleRef = useRef(shuffle);
   const repeatRef = useRef(repeat);
   const tracksRef = useRef(tracks);
-
   useEffect(() => { idxRef.current = idx; }, [idx]);
   useEffect(() => { shuffleRef.current = shuffle; }, [shuffle]);
   useEffect(() => { repeatRef.current = repeat; }, [repeat]);
   useEffect(() => { tracksRef.current = tracks; }, [tracks]);
 
-  const playTrack = useCallback(function pt(index) {
+  // The playlist is the saved list: titles, artists, covers and one Spotify link per song.
+  useEffect(() => {
+    setTracks(fallbackPlaylist.filter((t) => t.spotifyUrl));
+    setLoading(false);
+  }, []);
+
+  const playTrack = useCallback((index) => {
     const t = tracksRef.current[index];
-    if (!t) return;
-
-    // No track has audio (it is not hosted on this site): do nothing instead of skipping forever.
-    if (!tracksRef.current.some((x) => x.previewUrl)) return;
-
-    if (!t.previewUrl) {
-      setTimeout(() => {
-        const nextIdx = shuffleRef.current
-          ? Math.floor(Math.random() * tracksRef.current.length)
-          : (idxRef.current + 1) % tracksRef.current.length;
-        setIdx(nextIdx);
-        pt(nextIdx);
-      }, 500);
-      return;
-    }
-
+    if (!t || !t.spotifyUrl) return;
     setIdx(index);
     setPosMs(0);
-    
-    const audio = audioRef.current;
-    if (!audio) return;
-    
-    audio.pause();
-    audio.src = t.previewUrl;
-    audio.volume = 1.0;
-    
-    if ('mediaSession' in navigator) {
-      const artUrl = t.albumArt || new URL('/assets/icons/spicetify.png', window.location.origin).href;
-      
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title || 'Unknown Title',
-        artist: t.artist || 'Unknown Artist',
-        album: t.album || 'SpicyFalcon OS',
-        artwork: [{ src: artUrl, sizes: '512x512' }]
-      });
-      navigator.mediaSession.playbackState = 'playing';
-    }
-
-    audio.play()
-      .then(() => setIsPlaying(true))
-      .catch(() => setIsPlaying(false));
+    setDurationMs(30000);
+    posRef.current = 0;
+    endedRef.current = true; // blocked until a fresh update shows the new song has really started
+    startedRef.current = true;
+    const controller = controllerRef.current;
+    if (!controller) { pendingRef.current = index; return; }
+    controller.loadUri(t.spotifyUrl);
+    controller.play();
   }, []);
 
   const goToNext = useCallback(() => {
@@ -142,75 +93,83 @@ const Spicetify = ({ windowData }) => {
     const nextIdx = shuffleRef.current
       ? Math.floor(Math.random() * tracksRef.current.length)
       : (idxRef.current + 1) % tracksRef.current.length;
-    setIdx(nextIdx);
     playTrack(nextIdx);
   }, [playTrack]);
 
-  useEffect(() => {
-    const audio = audioRef.current;
-    const handleTimeUpdate = () => setPosMs(audio.currentTime * 1000);
-    const handleEnded = () => {
-      if (repeatRef.current) {
-        audio.currentTime = 0;
-        audio.play().catch(() => {});
-      } else {
-        goToNext();
+  // Spotify reports the state of its player; this keeps our controls and progress bar in step.
+  const onUpdate = useCallback((data) => {
+    const { isPaused, duration, position } = data;
+    setIsPlaying(!isPaused);
+    setPosMs(position);
+    posRef.current = position;
+    if (duration) setDurationMs(duration);
+    if (duration > 0) {
+      if (position < duration - 1500) {
+        endedRef.current = false;
+      } else if (position >= duration - 500 && startedRef.current && !endedRef.current) {
+        // Spotify reports position == duration (and still "playing") when a song or its 30-second preview ends.
+        endedRef.current = true;
+        if (repeatRef.current) controllerRef.current?.restart();
+        else goToNext();
       }
-    };
-    
-    const handleLoadedMetadata = () => {
-      if (audio.duration && audio.duration !== Infinity && !isNaN(audio.duration)) {
-        setDurationMs(audio.duration * 1000);
-      }
-    };
-
-    audio.addEventListener('timeupdate', handleTimeUpdate);
-    audio.addEventListener('ended', handleEnded);
-    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
-
-    return () => {
-      audio.removeEventListener('timeupdate', handleTimeUpdate);
-      audio.removeEventListener('ended', handleEnded);
-      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
-      audio.pause();
-      audio.src = '';
-    };
+    }
   }, [goToNext]);
+
+  useEffect(() => {
+    if (loading || error || !tracks.length || !hostRef.current || controllerRef.current) return;
+    let cancelled = false;
+    loadSpotifyApi()
+      .then((api) => {
+        if (cancelled || !hostRef.current) return;
+        const mount = document.createElement('div');
+        hostRef.current.appendChild(mount);
+        api.createController(
+          mount,
+          { uri: tracksRef.current[idxRef.current].spotifyUrl, width: '100%', height: 80 },
+          (controller) => {
+            if (cancelled) { controller.destroy(); return; }
+            controllerRef.current = controller;
+            controller.addListener('ready', () => {
+              if (pendingRef.current !== null) {
+                const i = pendingRef.current;
+                pendingRef.current = null;
+                playTrack(i);
+              }
+            });
+            controller.addListener('playback_update', (e) => onUpdate(e.data));
+          },
+        );
+      })
+      .catch((err) => { if (!cancelled) setEmbedError(err.message); });
+    return () => { cancelled = true; };
+  }, [loading, error, tracks.length, playTrack, onUpdate]);
+
+  useEffect(() => () => {
+    controllerRef.current?.destroy?.();
+    controllerRef.current = null;
+  }, []);
 
   const goToPrev = useCallback(() => {
     if (tracksRef.current.length === 0) return;
-    if (posMs > 3000) {
-      audioRef.current.currentTime = 0;
+    if (posRef.current > 3000) {
+      controllerRef.current?.seek(0);
       setPosMs(0);
+      posRef.current = 0;
     } else {
-      const prevIdx = (idxRef.current - 1 + tracksRef.current.length) % tracksRef.current.length;
-      setIdx(prevIdx);
-      playTrack(prevIdx);
+      playTrack((idxRef.current - 1 + tracksRef.current.length) % tracksRef.current.length);
     }
-  }, [posMs, playTrack]);
+  }, [playTrack]);
 
   const togglePlay = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio.src || audio.src === window.location.href || !audio.src.includes('/audio/')) {
-      if (tracks.length > 0) playTrack(idx);
-      return;
-    }
-    if (isPlaying) {
-      audio.pause();
-      setIsPlaying(false);
-      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
-    } else {
-      audio.play().then(() => {
-        setIsPlaying(true);
-        if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
-      }).catch(() => setIsPlaying(false));
-    }
-  }, [isPlaying, tracks, idx, playTrack]);
+    if (!startedRef.current) { playTrack(idxRef.current); return; }
+    controllerRef.current?.togglePlay();
+  }, [playTrack]);
 
   const handleSeek = useCallback((e) => {
     const ms = Number(e.target.value);
     setPosMs(ms);
-    audioRef.current.currentTime = ms / 1000;
+    posRef.current = ms;
+    controllerRef.current?.seek(ms / 1000);
   }, []);
 
   const filtered = search
@@ -221,45 +180,11 @@ const Spicetify = ({ windowData }) => {
     : tracks;
 
   const currentTrack = tracks[idx];
-  const activeDurationMs = currentTrack?.duration && currentTrack?.previewUrl?.includes('spotdown') === false ? currentTrack.duration : durationMs;
+  const activeDurationMs = durationMs;
   const progressPct = Math.min((posMs / activeDurationMs) * 100, 100) || 0;
-
-  useEffect(() => {
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.setActionHandler('play', () => {
-        if (audioRef.current) audioRef.current.play().then(() => setIsPlaying(true));
-      });
-      navigator.mediaSession.setActionHandler('pause', () => {
-        if (audioRef.current) { audioRef.current.pause(); setIsPlaying(false); }
-      });
-      navigator.mediaSession.setActionHandler('previoustrack', goToPrev);
-      navigator.mediaSession.setActionHandler('nexttrack', goToNext);
-    }
-  }, [goToPrev, goToNext]);
-
-  useEffect(() => {
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
-    }
-  }, [isPlaying]);
-
-  useEffect(() => {
-    if ('mediaSession' in navigator && navigator.mediaSession.setPositionState) {
-      if (activeDurationMs > 0 && posMs >= 0 && posMs <= activeDurationMs) {
-        try {
-          navigator.mediaSession.setPositionState({
-            duration: activeDurationMs / 1000,
-            playbackRate: 1,
-            position: posMs / 1000
-          });
-        } catch (e) {}
-      }
-    }
-  }, [posMs, activeDurationMs]);
 
   return (
     <>
-      <audio ref={audioRef} controls crossOrigin="anonymous" preload="metadata" style={{ position: 'absolute', left: '-9999px', top: '-9999px' }} />
       {loading ? (
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', backgroundColor: '#121212', color: '#fff' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px' }}>
@@ -286,8 +211,9 @@ const Spicetify = ({ windowData }) => {
             </div>
           </div>
         </div>
-      ) : windowData?.isMinimized && currentTrack ? (
-        createPortal(
+      ) : (
+        <>
+        {windowData?.isMinimized && currentTrack && createPortal(
           <motion.div
             drag
             dragMomentum={false}
@@ -342,8 +268,7 @@ const Spicetify = ({ windowData }) => {
             </div>
           </motion.div>,
           document.body
-        )
-      ) : (
+        )}
         <div style={{
           display: 'flex', flexDirection: 'column', height: '100%',
           backgroundColor: '#121212', color: '#b3b3b3',
@@ -351,7 +276,7 @@ const Spicetify = ({ windowData }) => {
           userSelect: 'none', overflow: 'hidden', position: 'relative'
         }}>
           <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <div style={{ width: 210, backgroundColor: '#000', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+        <div style={{ width: 270, backgroundColor: '#000', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
           <div style={{ padding: '18px 18px 6px', display: 'flex', alignItems: 'center', gap: 10 }}>
             <img src="/assets/icons/spicetify.png" width="24" height="24" alt="Spicetify" />
             <span style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>Spicetify</span>
@@ -367,34 +292,9 @@ const Spicetify = ({ windowData }) => {
 
           <div style={{ flex: 1 }} />
 
-          {currentTrack && (
-            <div style={{ padding: 10, borderTop: '1px solid #282828' }}>
-              <div style={{ backgroundColor: '#181818', borderRadius: 6, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                {currentTrack.albumArt ? (
-                  <img src={currentTrack.albumArt} style={{ width: 34, height: 34, borderRadius: 3, objectFit: 'cover', flexShrink: 0 }} />
-                ) : (
-                  <div style={{ width: 34, height: 34, borderRadius: 3, backgroundColor: '#282828', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <IconMusic size={16} color="#b3b3b3" />
-                  </div>
-                )}
-                <div style={{ overflow: 'hidden', flex: 1 }}>
-                  <div style={{ fontSize: 11, color: '#fff', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentTrack.title}</div>
-                  <div style={{ fontSize: 10, color: '#b3b3b3', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentTrack.artist}</div>
-                </div>
-                {isPlaying && (
-                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 14, flexShrink: 0 }}>
-                    {[1, 2, 3].map(i => (
-                      <div key={i} style={{ width: 3, borderRadius: 1, backgroundColor: '#1DB954',
-                        animationName: `sfEq${i}`, animationDuration: '0.7s',
-                        animationTimingFunction: 'ease-in-out', animationIterationCount: 'infinite',
-                        animationDirection: 'alternate', animationDelay: `${i * 0.13}s`,
-                      }} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          <div style={{ padding: 10, borderTop: '1px solid #282828' }}>
+            <div ref={hostRef} style={{ width: '100%', minHeight: 80, borderRadius: 12, overflow: 'hidden', backgroundColor: '#181818' }} />
+          </div>
         </div>
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#121212' }}>
@@ -406,9 +306,9 @@ const Spicetify = ({ windowData }) => {
               <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', color: '#fff', marginBottom: 6 }}>Playlist</div>
               <div style={{ fontSize: 42, fontWeight: 900, color: '#fff', lineHeight: 1, marginBottom: 12, letterSpacing: '-1px' }}>HEHEHE</div>
               <div style={{ fontSize: 12, color: '#b3b3b3', marginTop: 2 }}>{tracks.length} songs, perfectly curated for SpicyFalcon OS</div>
-              {tracks.length > 0 && !tracks.some((t) => t.previewUrl) && (
-                <div style={{ fontSize: 11, color: '#b3b3b3', marginTop: 6 }}>Audio is not hosted on this site, so this shows the playlist only.</div>
-              )}
+              <div style={{ fontSize: 11, color: '#b3b3b3', marginTop: 6 }}>
+                {embedError || 'Plays from Spotify. Sign in to Spotify in this browser to hear full songs; otherwise you hear 30-second previews.'}
+              </div>
             </div>
           </div>
           <div style={{ padding: '0 18px' }}>
@@ -432,7 +332,7 @@ const Spicetify = ({ windowData }) => {
             {filtered.map((t) => {
               const ri = tracks.indexOf(t);
               const cur = ri === idx;
-              const hasPreview = !!t.previewUrl;
+              const hasPreview = !!t.spotifyUrl;
               const isHovered = hoveredIdx === ri;
               
               let rowIcon = (ri + 1);
@@ -455,7 +355,7 @@ const Spicetify = ({ windowData }) => {
               }
 
               return (
-                <div key={t.id} onDoubleClick={() => { if (hasPreview) playTrack(ri); }}
+                <div key={t.spotifyUrl || ri} onDoubleClick={() => { if (hasPreview) playTrack(ri); }}
                   style={{ display: 'flex', alignItems: 'center', padding: '4px 18px', backgroundColor: cur ? 'rgba(29,185,84,0.1)' : (isHovered && hasPreview ? '#2a2a2a' : 'transparent'), cursor: hasPreview ? 'pointer' : 'default', borderRadius: 3, margin: '1px 5px', transition: 'background 0.1s' }}
                   onMouseEnter={() => setHoveredIdx(ri)}
                   onMouseLeave={() => setHoveredIdx(null)}
@@ -466,7 +366,7 @@ const Spicetify = ({ windowData }) => {
                   </div>
                   <div style={{ flex: 2, overflow: 'hidden', paddingLeft: 5 }}>
                     <div style={{ fontSize: 12, color: hasPreview ? (cur ? '#1DB954' : '#fff') : '#555', fontWeight: cur ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {t.title} {!hasPreview && <span style={{ fontSize: 10, color: '#666', fontWeight: 'normal', marginLeft: 6 }}>[No Preview]</span>}
+                      {t.title}
                     </div>
                     <div style={{ fontSize: 10, color: hasPreview ? '#b3b3b3' : '#555', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.artist}</div>
                   </div>
@@ -529,17 +429,11 @@ const Spicetify = ({ windowData }) => {
           </div>
         </div>
 
-        <div style={{ width: '28%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-          <IconVolume size={16} color="#b3b3b3" />
-          <div style={{ width: 86, position: 'relative', height: 4 }}>
-            <div style={{ position: 'absolute', inset: 0, backgroundColor: '#535353', borderRadius: 2 }} />
-            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${globalVolume}%`, backgroundColor: '#b3b3b3', borderRadius: 2 }} />
-            <input type="range" min={0} max={100} value={globalVolume}
-              onChange={e => setGlobalVolume(Number(e.target.value))}
-              style={{ position: 'absolute', inset: '-8px 0', width: '100%', opacity: 0, cursor: 'pointer', height: 20 }}
-            />
-          </div>
-          <span style={{ fontSize: 10, color: '#b3b3b3', width: 26 }}>{globalVolume}%</span>
+        <div style={{ width: '28%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+          <a href={PLAYLIST_URL} target="_blank" rel="noopener noreferrer"
+            style={{ fontSize: 11, color: '#b3b3b3', textDecoration: 'none', border: '1px solid #535353', borderRadius: 14, padding: '4px 10px' }}>
+            Open in Spotify
+          </a>
         </div>
       </div>
 
@@ -553,6 +447,7 @@ const Spicetify = ({ windowData }) => {
         .spicetify-scrollbar::-webkit-scrollbar-thumb:hover { background: #b3b3b3; }
       `}</style>
     </div>
+        </>
   )}
   </>
   );
