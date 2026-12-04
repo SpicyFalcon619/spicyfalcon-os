@@ -15,14 +15,14 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
     avatar: '/assets/avatar.jpg'
   },
   research: [
-    { area: 'AI and Machine Learning', topics: ['Machine learning', 'Large language models', 'Applied AI with people in the loop', 'NLP for Bangla and Banglish'] },
+    { area: 'AI and Machine Learning', topics: ['Machine learning', 'Data science', 'Large language models', 'Applied AI with people in the loop', 'NLP for Bangla and Banglish'] },
     { area: 'Human-Computer Interaction', topics: ['Human-centred AI', 'Explainable and controllable AI', 'Interactive ML'] }
   ],
   education: [
     {
       degree: 'Bachelor of Science in Computer Science & Engineering',
       institution: 'United International University',
-      period: 'June 2024 - Present',
+      period: 'June 2024 - Expected 2028',
       details: '3rd year, 8th trimester. Undergraduate Assistant for CSE lab courses since July 2026 (the first was the Database Management System Lab). Every course I have taken is archived and searchable in Drawer 378.',
       courses: ['Data Structures & Algorithms I, II', 'Object Oriented Programming', 'Database Management Systems', 'System Analysis & Design', 'Electronics', 'Artificial Intelligence', 'Computer Architecture', 'Software Engineering']
     },
@@ -48,7 +48,7 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       tags: ['AI', 'FastAPI', 'Next.js', 'PostgreSQL', 'Team project'],
       link: 'https://shetu-congress.vercel.app',
       repoLink: 'https://github.com/SpicyFalcon619/shetu-congress',
-      extra: 'Final Round, International AI Builders Congress 2026 (InfraSphere AI domain).',
+      extra: 'Final Round, International AI Builders Congress 2026 (InfraSphere domain, Human+AI challenge).',
       icon: '/assets/icons/network.png'
     },
     {
