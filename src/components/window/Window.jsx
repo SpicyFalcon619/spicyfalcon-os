@@ -1,148 +1,177 @@
-import React, { useRef } from 'react';
-import { motion } from 'framer-motion';
-import useWindowStore from '../../store/useWindowStore';
-import WindowTitleBar from './WindowTitleBar';
+import { memo, useRef, useState, Component } from 'react';
+import useWindowStore, { TASKBAR } from '../../store/useWindowStore';
+import useDesktopStore from '../../store/useDesktopStore';
+import { iconOf } from '../../data/apps';
+import { message } from '../../lib/launch';
+import { find } from '../../store/useEggStore';
 import AppRouter from '../apps/AppRouter';
 
-const Window = ({ windowData }) => {
-  const { id, title, x, y, width, height, isMinimized, isMaximized, zIndex } = windowData;
-  const focusWindow = useWindowStore(state => state.focusWindow);
-  const updateWindowSize = useWindowStore(state => state.updateWindowSize);
-  const updateWindowPosition = useWindowStore(state => state.updateWindowPosition);
-  const activeWindowId = useWindowStore(state => state.activeWindowId);
+const EDGES = [
+  ['n', { top: -4, left: 10, right: 10, height: 8 }], ['s', { bottom: -4, left: 10, right: 10, height: 8 }],
+  ['e', { right: -4, top: 10, bottom: 10, width: 8 }], ['w', { left: -4, top: 10, bottom: 10, width: 8 }],
+  ['ne', { top: -5, right: -5, width: 15, height: 15 }], ['nw', { top: -5, left: -5, width: 15, height: 15 }],
+  ['se', { bottom: -5, right: -5, width: 15, height: 15 }], ['sw', { bottom: -5, left: -5, width: 15, height: 15 }],
+];
 
-  const windowRef = useRef(null);
-  const resizeRef = useRef({ isResizing: false, direction: '', startX: 0, startY: 0, startWidth: 0, startHeight: 0, startWinX: 0, startWinY: 0 });
-  const [isInteracting, setIsInteracting] = React.useState(false);
-  
-  const isActive = activeWindowId === id;
+// "Paint has stopped working", for real: a crash in one program must not take the desktop down.
+class Guard extends Component {
+  state = { broken: false };
+  static getDerivedStateFromError() { return { broken: true }; }
+  componentDidCatch(error) {
+    console.error(error);
+    const { win } = this.props;
+    useWindowStore.getState().closeWindow(win.id);
+    message({ title: win.title, icon: 'error', main: `${win.title} has stopped working`, text: 'A problem caused the program to stop working correctly. The rest of the desktop is fine.', buttons: ['Close the program'] });
+  }
+  render() { return this.state.broken ? null : this.props.children; }
+}
+const App = memo(({ win }) => <Guard win={win}><AppRouter windowData={win} /></Guard>,
+  (a, b) => a.win.id === b.win.id && a.win.appData === b.win.appData && a.win.isMinimized === b.win.isMinimized && a.win.title === b.win.title);
 
-  const windowStyle = {
-    position: 'absolute',
-    zIndex,
-    backgroundColor: 'var(--aero-glass-bg)',
-    backdropFilter: 'var(--aero-glass-blur)',
-    WebkitBackdropFilter: 'var(--aero-glass-blur)',
-    border: '1px solid rgba(0, 0, 0, 0.4)',
-    borderRadius: isMaximized ? 0 : '8px',
-    boxShadow: isActive ? 'inset 0 1px 1px rgba(255,255,255,0.7), 0 5px 25px rgba(0,0,0,0.5)' : 'inset 0 1px 1px rgba(255,255,255,0.4), 0 2px 10px rgba(0,0,0,0.3)',
-    display: isMinimized ? 'none' : 'flex',
-    flexDirection: 'column',
-    transition: 'opacity 0.2s', 
+const Window = ({ win }) => {
+  const { id, title, x, y, width, height, isMinimized, isMaximized, snap, closing, zIndex, resizable, glass } = win;
+  const store = useWindowStore.getState();
+  const active = useWindowStore((s) => s.activeWindowId === id);
+  const peeked = useWindowStore((s) => s.peekId !== null && s.peekId !== id);
+  const [busy, setBusy] = useState(false);
+  const [hang, setHang] = useState(false);
+  const drag = useRef(null);
+  const clicks = useRef([]);
+
+  const closeKey = () => { if (win.appData?.resolve) win.appData.resolve(null); store.closeWindow(id); };
+
+  /* ----- moving, with Aero Snap and Aero Shake ----- */
+  const down = (e) => {
+    if (e.button !== 0) return;
+    drag.current = { sx: e.clientX, sy: e.clientY, x, y, turns: [], dir: 0, lastX: e.clientX, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    // Click a title bar over and over and Windows gives up for a moment
+    const now = Date.now();
+    clicks.current = [...clicks.current.filter((t) => now - t < 2600), now];
+    if (clicks.current.length >= 9 && !hang) {
+      clicks.current = [];
+      setHang(true);
+      find('notresponding');
+      setTimeout(() => setHang(false), 4200);
+    }
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.sx;
+    const dy = e.clientY - d.sy;
+    if (!d.moved && Math.hypot(dx, dy) < 4) return;
+    if (!d.moved) { d.moved = true; setBusy(true); }
+    if (isMaximized || snap) {
+      if (!resizable) return;
+      d.x = Math.round(e.clientX - width * (d.sx / window.innerWidth));
+      d.y = Math.max(0, e.clientY - 14);
+      d.sx = e.clientX; d.sy = e.clientY;
+      store.patchWindow(id, { isMaximized: false, snap: null, x: d.x, y: d.y });
+      return;
+    }
+    const step = e.clientX - d.lastX;
+    if (Math.abs(step) > 5) {
+      const dir = Math.sign(step);
+      if (d.dir && dir !== d.dir) {
+        const now = Date.now();
+        d.turns = [...d.turns.filter((t) => now - t < 900), now];
+        if (d.turns.length >= 5) { d.turns = []; store.shake(id); }
+      }
+      d.dir = dir; d.lastX = e.clientX;
+    }
+    store.patchWindow(id, {
+      x: Math.min(window.innerWidth - 60, Math.max(70 - width, d.x + dx)),
+      y: Math.min(window.innerHeight - TASKBAR - 24, Math.max(0, d.y + dy)),
+    });
+    if (resizable) store.setSnapPreview(e.clientY <= 2 ? 'max' : e.clientX <= 2 ? 'left' : e.clientX >= window.innerWidth - 3 ? 'right' : null);
+  };
+  const up = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.moved) return;
+    setBusy(false);
+    const { snapPreview } = useWindowStore.getState();
+    if (snapPreview) { store.snapWindow(id, snapPreview); store.setSnapPreview(null); }
   };
 
-  const handlePointerDown = () => {
-    focusWindow(id);
-  };
-
-  const handleResizeDown = (e, dir) => {
-    if (isMaximized) return;
+  /* ----- resizing ----- */
+  const size = useRef(null);
+  const grab = (e, dir) => {
     e.stopPropagation();
-    e.target.setPointerCapture(e.pointerId);
-    resizeRef.current = {
-      isResizing: true,
-      direction: dir,
-      startX: e.clientX,
-      startY: e.clientY,
-      startWidth: width,
-      startHeight: height,
-      startWinX: x,
-      startWinY: y
-    };
-    setIsInteracting(true);
+    store.focusWindow(id);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    size.current = { dir, sx: e.clientX, sy: e.clientY, x, y, width, height };
+    setBusy(true);
+  };
+  const stretch = (e) => {
+    const s = size.current;
+    if (!s) return;
+    const { minWidth, minHeight } = win;
+    const dx = e.clientX - s.sx;
+    const dy = e.clientY - s.sy;
+    const next = {};
+    if (s.dir.includes('e')) next.width = Math.max(minWidth, s.width + dx);
+    if (s.dir.includes('s')) next.height = Math.max(minHeight, s.height + dy);
+    if (s.dir.includes('w')) { next.width = Math.max(minWidth, s.width - dx); next.x = s.x + s.width - next.width; }
+    if (s.dir.includes('n')) { next.height = Math.max(minHeight, s.height - dy); next.y = Math.max(0, s.y + s.height - next.height); }
+    store.patchWindow(id, next);
+  };
+  const letGo = () => { size.current = null; setBusy(false); };
+
+  const half = 'calc(50% + 0px)';
+  const tall = `calc(100% - ${TASKBAR}px)`;
+  const box = isMaximized ? { left: 0, top: 0, width: '100%', height: tall }
+    : snap ? { left: snap === 'left' ? 0 : half, top: 0, width: '50%', height: tall }
+      : { left: x, top: y, width, height };
+
+  const systemMenu = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    store.focusWindow(id);
+    useDesktopStore.getState().openMenu({ x: e.clientX, y: e.clientY, items: [
+      { label: 'Restore', off: !(isMaximized || snap), action: () => store.toggleMaximize(id) },
+      { label: 'Minimize', action: () => store.minimizeWindow(id) },
+      { label: 'Maximize', off: isMaximized || !resizable, action: () => store.toggleMaximize(id) }, '-',
+      { label: 'Close', short: 'Alt+F4', bold: true, action: closeKey },
+    ] });
   };
 
-  const handleResizeMove = (e) => {
-    if (!resizeRef.current.isResizing) return;
-    const { direction, startX, startY, startWidth, startHeight, startWinX, startWinY } = resizeRef.current;
-    
-    const deltaX = e.clientX - startX;
-    const deltaY = e.clientY - startY;
-
-    let newWidth = startWidth;
-    let newHeight = startHeight;
-    let newX = startWinX;
-    let newY = startWinY;
-
-    if (direction.includes('e')) newWidth = Math.max(300, startWidth + deltaX);
-    if (direction.includes('s')) newHeight = Math.max(200, startHeight + deltaY);
-    if (direction.includes('w')) {
-      const possWidth = startWidth - deltaX;
-      if (possWidth > 300) {
-        newWidth = possWidth;
-        newX = startWinX + deltaX;
-      }
-    }
-    if (direction.includes('n')) {
-      const possHeight = startHeight - deltaY;
-      if (possHeight > 200) {
-        newHeight = possHeight;
-        newY = startWinY + deltaY;
-      }
-    }
-
-    updateWindowSize(id, newWidth, newHeight);
-    if (newX !== startWinX || newY !== startWinY) {
-      updateWindowPosition(id, newX, newY);
-    }
-  };
-
-  const handleResizeUp = (e) => {
-    if (!resizeRef.current.isResizing) return;
-    resizeRef.current.isResizing = false;
-    e.target.releasePointerCapture(e.pointerId);
-    setIsInteracting(false);
-  };
-
-  const renderResizeHandle = (dir, style) => (
-    <div 
-      style={{ position: 'absolute', zIndex: 10, ...style }}
-      onPointerDown={(e) => handleResizeDown(e, dir)}
-      onPointerMove={handleResizeMove}
-      onPointerUp={handleResizeUp}
-    />
-  );
+  const cls = ['win', 'glass', !active && 'idle', !busy && 'move', isMaximized && 'max', snap && 'snap', isMinimized && 'min', closing && 'closing', peeked && 'peeked', hang && 'hang', win.quake && 'quake'].filter(Boolean).join(' ');
 
   return (
-    <motion.div 
-      ref={windowRef} 
-      style={windowStyle} 
-      onPointerDown={handlePointerDown}
-      initial={{ scale: 0.95, opacity: 0 }}
-      animate={{ 
-        scale: 1, 
-        opacity: 1, 
-        x: isMaximized ? 0 : x, 
-        y: isMaximized ? 0 : y, 
-        width: isMaximized ? '100vw' : width, 
-        height: isMaximized ? 'calc(100vh - var(--taskbar-height))' : height 
-      }}
-      exit={{ scale: 0.95, opacity: 0, transition: { duration: 0.15 } }}
-      transition={isInteracting ? { duration: 0 } : { type: 'spring', bounce: 0, duration: 0.3 }}
+    <section
+      className={cls} data-win={id} aria-label={title} style={{ ...box, zIndex }}
+      onPointerDownCapture={() => { store.focusWindow(id); useDesktopStore.getState().dismiss(); }}
+      onPointerDown={(e) => e.stopPropagation()}
     >
-      {!isMaximized && (
-        <>
-          {renderResizeHandle("n", { top: -5, left: 5, right: 5, height: 10, cursor: 'n-resize' })}
-          {renderResizeHandle("s", { bottom: -5, left: 5, right: 5, height: 10, cursor: 's-resize' })}
-          {renderResizeHandle("e", { top: 5, bottom: 5, right: -5, width: 10, cursor: 'e-resize' })}
-          {renderResizeHandle("w", { top: 5, bottom: 5, left: -5, width: 10, cursor: 'w-resize' })}
-          {renderResizeHandle("ne", { top: -5, right: -5, width: 15, height: 15, cursor: 'ne-resize' })}
-          {renderResizeHandle("nw", { top: -5, left: -5, width: 15, height: 15, cursor: 'nw-resize' })}
-          {renderResizeHandle("se", { bottom: -5, right: -5, width: 15, height: 15, cursor: 'se-resize' })}
-          {renderResizeHandle("sw", { bottom: -5, left: -5, width: 15, height: 15, cursor: 'sw-resize' })}
-        </>
-      )}
-
-      <WindowTitleBar 
-        windowData={windowData} 
-        isActive={isActive} 
-        setIsInteracting={setIsInteracting}
-      />
-      <div style={{ flex: 1, backgroundColor: '#fff', border: '1px solid rgba(0,0,0,0.4)', margin: isMaximized ? '0' : '0 8px 8px 8px', overflow: 'hidden' }}>
-        <AppRouter windowData={windowData} />
-      </div>
-    </motion.div>
+      {!isMaximized && !snap && resizable && EDGES.map(([dir, style]) => (
+        <div key={dir} className="edge" style={{ ...style, cursor: `${dir}-resize` }} onPointerDown={(e) => grab(e, dir)} onPointerMove={stretch} onPointerUp={letGo} onPointerCancel={letGo} />
+      ))}
+      <header className="caption" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={() => store.toggleMaximize(id)} onContextMenu={systemMenu}>
+        {!win.plain && (!glass || win.app === 'ie') && win.app !== 'dialog' && <img src={iconOf(win)} alt="" />}
+        {(!glass || win.app === 'ie') && <span className="caption-text clip">{title}{hang && ' (Not Responding)'}</span>}
+        <div className="keys" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+          {win.app !== 'dialog' && (
+            <>
+              <button type="button" className="key" aria-label="Minimize" title="Minimize" onClick={() => store.minimizeWindow(id)}>
+                <svg width="12" height="10"><rect x="1.500" y="5.500" width="9" height="3" rx=".6" fill="#fff" stroke="#3c4250" /></svg>
+              </button>
+              <button type="button" className="key" aria-label={isMaximized || snap ? 'Restore Down' : 'Maximize'} title={isMaximized || snap ? 'Restore Down' : 'Maximize'} disabled={!resizable} onClick={() => store.toggleMaximize(id)}>
+                {isMaximized || snap
+                  ? <svg width="13" height="11" fill="#fff" stroke="#3c4250"><path d="M4.500.5h8v6h-3v-2h-5z" /><path d="M.500 3.500h8v7h-8zM3 6h3v2H3z" fillRule="evenodd" /></svg>
+                  : <svg width="12" height="10" fill="#fff" stroke="#3c4250"><path d="M.500.5h11v9H.500zM3 3h6v4H3z" fillRule="evenodd" /></svg>}
+              </button>
+            </>
+          )}
+          <button type="button" className={`key x${win.app === 'dialog' ? ' only' : ''}`} aria-label="Close" title="Close" onClick={closeKey}>
+            <svg width="13" height="11" viewBox="0 0 13 11"><path d="M1 .7h3L6.500 3.400 9 .7h3L8 5.400l4.200 4.900h-3L6.500 7.300 3.800 10.300h-3L5 5.400z" fill="#fff" stroke="#4a2a28" strokeWidth=".9" strokeLinejoin="round" /></svg>
+          </button>
+        </div>
+      </header>
+      <div className={`client${glass ? ' sheer col' : ''}`}><App win={win} /></div>
+    </section>
   );
 };
 
-export default Window;
+export default memo(Window);

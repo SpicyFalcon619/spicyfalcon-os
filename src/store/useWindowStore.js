@@ -1,115 +1,153 @@
 import { create } from 'zustand';
+import { play } from '../lib/sounds';
 
-const useWindowStore = create((set) => ({
-  windows: [], // { id, component, title, icon, x, y, width, height, isMinimized, isMaximized, zIndex }
+export const TASKBAR = 40;
+const topmost = (windows) => windows.filter((w) => !w.isMinimized && !w.closing).sort((a, b) => b.zIndex - a.zIndex)[0]?.id ?? null;
+
+const useWindowStore = create((set, get) => ({
+  windows: [], // { id, app, component, title, icon, x, y, width, height, isMinimized, isMaximized, snap, closing, zIndex, appData }
   activeWindowId: null,
   zIndexCounter: 100,
-  lastSpawnPos: { x: 50, y: 50 },
+  spawn: 0,
+  peekId: null,      // Aero Peek: every window but this one turns to glass ('desktop' = all of them)
+  snapPreview: null, // 'max' | 'left' | 'right' while a window is dragged to an edge
+  flip3d: false,
+  minimizedByDesktop: [],
+
   showBSOD: false,
   showMatrix: false,
-  triggerBSOD: () => set({ showBSOD: true }),
+  triggerBSOD: () => { play('error'); set({ showBSOD: true }); },
   hideBSOD: () => set({ showBSOD: false }),
   triggerMatrix: () => set({ showMatrix: true }),
   hideMatrix: () => set({ showMatrix: false }),
-  updateWindowTitle: (id, title) => set((state) => ({
-    windows: state.windows.map(w => w.id === id ? { ...w, title } : w)
-  })),
 
-  openWindow: (windowData) => set((state) => {
-    // If window already exists, focus and un-minimize it
-    const existing = state.windows.find(w => w.id === windowData.id);
+  setPeek: (peekId) => set((s) => (s.peekId === peekId ? s : { peekId })),
+  setSnapPreview: (snapPreview) => set((s) => (s.snapPreview === snapPreview ? s : { snapPreview })),
+  setFlip3d: (flip3d) => set({ flip3d, peekId: null }),
+  patchWindow: (id, patch) => set((s) => ({ windows: s.windows.map((w) => (w.id === id ? { ...w, ...patch } : w)) })),
+  updateWindowTitle: (id, title) => get().patchWindow(id, { title }),
+
+  openWindow: (data) => set((s) => {
+    const z = s.zIndexCounter + 1;
+    const existing = s.windows.find((w) => w.id === data.id && !w.closing);
     if (existing) {
       return {
-        windows: state.windows.map(w => 
-          w.id === windowData.id ? { ...w, isMinimized: false, zIndex: state.zIndexCounter + 1 } : w
-        ),
-        activeWindowId: windowData.id,
-        zIndexCounter: state.zIndexCounter + 1
+        windows: s.windows.map((w) => (w.id === data.id ? { ...w, appData: data.appData ?? w.appData, isMinimized: false, zIndex: z } : w)),
+        activeWindowId: data.id,
+        zIndexCounter: z,
       };
     }
-
-    const newZIndex = state.zIndexCounter + 1;
-    // Offset spawn position to avoid full occlusion
-    const newPos = { 
-      x: state.lastSpawnPos.x + 20 > window.innerWidth - 200 ? 50 : state.lastSpawnPos.x + 20, 
-      y: state.lastSpawnPos.y + 20 > window.innerHeight - 200 ? 50 : state.lastSpawnPos.y + 20 
-    };
-
-    const newWindow = {
-      ...windowData,
-      x: windowData.x ?? newPos.x,
-      y: windowData.y ?? newPos.y,
-      width: windowData.width ?? 600,
-      height: windowData.height ?? 400,
-      isMinimized: false,
-      isMaximized: true,
-      zIndex: newZIndex
-    };
-
+    const vw = window.innerWidth;
+    const vh = window.innerHeight - TASKBAR;
+    const width = Math.min(data.width ?? 640, vw - 20);
+    const height = Math.min(data.height ?? 460, vh - 20);
+    const step = s.spawn % 7;
+    const centred = data.centre;
+    const x = Math.max(4, Math.min(vw - width - 4, (vw - width) / 2 + (centred ? 0 : (step - 2) * 26)));
+    const y = Math.max(4, Math.min(vh - height - 4, (vh - height) * 0.42 + (centred ? 0 : (step - 2) * 24)));
     return {
-      windows: [...state.windows, newWindow],
-      activeWindowId: windowData.id,
-      zIndexCounter: newZIndex,
-      lastSpawnPos: newPos
+      windows: [...s.windows.filter((w) => w.id !== data.id), {
+        resizable: true, minWidth: 260, minHeight: 140, ...data, x: Math.round(x), y: Math.round(y), width, height,
+        isMinimized: false, isMaximized: false, snap: null, zIndex: z,
+      }],
+      activeWindowId: data.id,
+      zIndexCounter: z,
+      spawn: centred ? s.spawn : s.spawn + 1,
     };
   }),
 
-  closeWindow: (id) => set((state) => {
-    const remaining = state.windows.filter(w => w.id !== id);
+  closeWindow: (id) => {
+    set((s) => {
+      const windows = s.windows.map((w) => (w.id === id ? { ...w, closing: true } : w));
+      return { windows, activeWindowId: s.activeWindowId === id ? topmost(windows) : s.activeWindowId, peekId: null };
+    });
+    setTimeout(() => set((s) => ({ windows: s.windows.filter((w) => !(w.id === id && w.closing)) })), 170);
+  },
+  closeAll: () => set({ windows: [], activeWindowId: null, peekId: null }),
+
+  minimizeWindow: (id) => {
+    play('minimize');
+    set((s) => {
+      const windows = s.windows.map((w) => (w.id === id ? { ...w, isMinimized: true } : w));
+      return { windows, activeWindowId: s.activeWindowId === id ? topmost(windows) : s.activeWindowId };
+    });
+  },
+  restoreWindow: (id) => { play('restore'); get().focusWindow(id, true); },
+  focusWindow: (id, force = false) => set((s) => {
+    if (s.activeWindowId === id && !force) return s;
+    const z = s.zIndexCounter + 1;
     return {
-      windows: remaining,
-      activeWindowId: state.activeWindowId === id 
-        ? (remaining.length > 0 ? remaining[remaining.length - 1].id : null) 
-        : state.activeWindowId
+      windows: s.windows.map((w) => (w.id === id ? { ...w, isMinimized: false, zIndex: z } : w)),
+      activeWindowId: id, zIndexCounter: z, minimizedByDesktop: [],
     };
   }),
+  blurAll: () => set((s) => (s.activeWindowId === null ? s : { activeWindowId: null })),
 
-  minimizeWindow: (id) => set((state) => ({
-    windows: state.windows.map(w => w.id === id ? { ...w, isMinimized: true } : w),
-    activeWindowId: state.activeWindowId === id ? null : state.activeWindowId
-  })),
+  toggleMaximize: (id) => {
+    const w = get().windows.find((x) => x.id === id);
+    if (!w || !w.resizable) return;
+    play('restore');
+    get().patchWindow(id, w.isMaximized || w.snap ? { isMaximized: false, snap: null } : { isMaximized: true, snap: null });
+    get().focusWindow(id);
+  },
+  snapWindow: (id, where) => {
+    const w = get().windows.find((x) => x.id === id);
+    if (!w || !w.resizable) return;
+    play('restore');
+    get().patchWindow(id, where === 'max' ? { isMaximized: true, snap: null } : { isMaximized: false, snap: where });
+  },
+  updateWindowPosition: (id, x, y) => get().patchWindow(id, { x, y }),
+  updateWindowSize: (id, width, height) => get().patchWindow(id, { width, height }),
 
-  restoreWindow: (id) => set((state) => {
-    const newZIndex = state.zIndexCounter + 1;
-    return {
-      windows: state.windows.map(w => 
-        w.id === id ? { ...w, isMinimized: false, zIndex: newZIndex } : w
-      ),
-      activeWindowId: id,
-      zIndexCounter: newZIndex
-    };
+  toggleDesktop: () => {
+    const s = get();
+    const open = s.windows.filter((w) => !w.isMinimized);
+    if (open.length) {
+      play('minimize');
+      set({ windows: s.windows.map((w) => ({ ...w, isMinimized: true })), activeWindowId: null, minimizedByDesktop: open.map((w) => w.id), peekId: null });
+    } else if (s.minimizedByDesktop.length) {
+      play('restore');
+      const windows = s.windows.map((w) => (s.minimizedByDesktop.includes(w.id) ? { ...w, isMinimized: false } : w));
+      set({ windows, activeWindowId: topmost(windows), minimizedByDesktop: [], peekId: null });
+    }
+  },
+  // Aero Shake: shake one window and the others get out of the way, shake again and they come back
+  shake: (id) => {
+    const s = get();
+    const others = s.windows.filter((w) => w.id !== id && !w.isMinimized).map((w) => w.id);
+    play(others.length ? 'minimize' : 'restore');
+    if (others.length) set({ windows: s.windows.map((w) => (others.includes(w.id) ? { ...w, isMinimized: true } : w)), minimizedByDesktop: others });
+    else set({ windows: s.windows.map((w) => (s.minimizedByDesktop.includes(w.id) ? { ...w, isMinimized: false } : w)), minimizedByDesktop: [] });
+  },
+  // The taskbar's "Cascade", "Stacked" and "Side by side", and the tiling a Hyprland user expects
+  arrange: (how) => set((s) => {
+    const list = s.windows.filter((w) => !w.isMinimized && w.resizable).sort((a, b) => a.zIndex - b.zIndex);
+    if (!list.length) return s;
+    const W = window.innerWidth;
+    const H = window.innerHeight - TASKBAR;
+    const spots = {};
+    if (how === 'cascade') list.forEach((w, i) => { spots[w.id] = { x: 30 + i * 28, y: 20 + i * 28, width: Math.min(760, W * 0.6), height: Math.min(520, H * 0.7) }; });
+    if (how === 'stacked') list.forEach((w, i) => { spots[w.id] = { x: 0, y: (H / list.length) * i, width: W, height: H / list.length }; });
+    if (how === 'side') list.forEach((w, i) => { spots[w.id] = { x: (W / list.length) * i, y: 0, width: W / list.length, height: H }; });
+    if (how === 'dwindle') {
+      const gap = 12;
+      let box = { x: gap, y: gap, w: W - gap * 2, h: H - gap * 2 };
+      list.forEach((w, i) => {
+        const last = i === list.length - 1;
+        if (last) { spots[w.id] = { x: box.x, y: box.y, width: box.w, height: box.h }; return; }
+        if (box.w >= box.h) {
+          const half = (box.w - gap) / 2;
+          spots[w.id] = { x: box.x, y: box.y, width: half, height: box.h };
+          box = { ...box, x: box.x + half + gap, w: half };
+        } else {
+          const half = (box.h - gap) / 2;
+          spots[w.id] = { x: box.x, y: box.y, width: box.w, height: half };
+          box = { ...box, y: box.y + half + gap, h: half };
+        }
+      });
+    }
+    return { windows: s.windows.map((w) => (spots[w.id] ? { ...w, ...spots[w.id], isMaximized: false, snap: null } : w)) };
   }),
-
-  toggleMaximize: (id) => set((state) => {
-    const newZIndex = state.zIndexCounter + 1;
-    return {
-      windows: state.windows.map(w => 
-        w.id === id ? { ...w, isMaximized: !w.isMaximized, zIndex: newZIndex } : w
-      ),
-      activeWindowId: id,
-      zIndexCounter: newZIndex
-    };
-  }),
-
-  focusWindow: (id) => set((state) => {
-    if (state.activeWindowId === id) return state; // Already focused
-    const newZIndex = state.zIndexCounter + 1;
-    return {
-      windows: state.windows.map(w => 
-        w.id === id ? { ...w, zIndex: newZIndex } : w
-      ),
-      activeWindowId: id,
-      zIndexCounter: newZIndex
-    };
-  }),
-
-  updateWindowPosition: (id, x, y) => set((state) => ({
-    windows: state.windows.map(w => w.id === id ? { ...w, x, y } : w)
-  })),
-
-  updateWindowSize: (id, width, height) => set((state) => ({
-    windows: state.windows.map(w => w.id === id ? { ...w, width, height } : w)
-  }))
 }));
 
 export default useWindowStore;

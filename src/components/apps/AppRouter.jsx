@@ -1,63 +1,24 @@
-import React, { lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 
-const Notepad = lazy(() => import('./Notepad'));
-const WindowsExplorer = lazy(() => import('./WindowsExplorer'));
-const InternetExplorer = lazy(() => import('./InternetExplorer'));
-const MSPaint = lazy(() => import('./MSPaint'));
-const Minesweeper = lazy(() => import('./Minesweeper'));
-const Spicetify = lazy(() => import('./Spicetify'));
-const CommandPrompt = lazy(() => import('./CommandPrompt'));
-const Calculator = lazy(() => import('./Calculator'));
-const SystemFolder = lazy(() => import('./SystemFolder'));
-const Spicyver = lazy(() => import('./Spicyver'));
-const SystemProperties = lazy(() => import('./SystemProperties'));
-const TaskManager = lazy(() => import('./TaskManager'));
-const DeviceManager = lazy(() => import('./DeviceManager'));
-const PhotoViewer = lazy(() => import('./PhotoViewer'));
-const Portfolio = lazy(() => import('./Portfolio'));
-const MyComputer = lazy(() => import('./MyComputer'));
-const RecycleBin = lazy(() => import('./RecycleBin'));
-const DisplayProperties = lazy(() => import('./DisplayProperties'));
-const DocumentViewer = lazy(() => import('./DocumentViewer'));
-
-const AppRouter = ({ windowData }) => {
-  const { component } = windowData;
-  
-  const getComponent = () => {
-    switch(component) {
-      case 'notepad': return <Notepad windowData={windowData} />;
-      case 'explorer': return <WindowsExplorer windowData={windowData} />;
-      case 'ie': return <InternetExplorer windowData={windowData} />;
-      case 'paint': return <MSPaint windowData={windowData} />;
-      case 'minesweeper': return <Minesweeper windowData={windowData} />;
-      case 'spicetify': return <Spicetify windowData={windowData} />;
-      case 'cmd': return <CommandPrompt windowData={windowData} />;
-      case 'calculator': return <Calculator windowData={windowData} />;
-      case 'spicyver': return <Spicyver windowData={windowData} />;
-      case 'system-properties': return <SystemProperties windowData={windowData} />;
-      case 'task-manager': return <TaskManager windowData={windowData} />;
-      case 'device-manager': return <DeviceManager windowData={windowData} />;
-      case 'photo-viewer': return <PhotoViewer windowData={windowData} />;
-      case 'portfolio': return <Portfolio windowData={windowData} />;
-      case 'my-computer': return <MyComputer windowData={windowData} />;
-      case 'recycle-bin': return <RecycleBin windowData={windowData} />;
-      case 'display-properties': return <DisplayProperties windowData={windowData} />;
-      case 'pdf': return <DocumentViewer windowData={windowData} />;
-      case 'computer':
-      case 'documents':
-      case 'pictures':
-      case 'music':
-        return <SystemFolder windowData={windowData} />;
-      default: return <div style={{ padding: '20px' }}>Application not found.</div>;
-    }
-  };
-
-  return (
-    <Suspense fallback={<div style={{ padding: '20px', color: '#000' }}>Loading...</div>}>
-      {getComponent()}
-    </Suspense>
-  );
+const page = (load, name) => lazy(() => load().then((m) => ({ default: name ? m[name] : m.default })));
+const settings = () => import('./Settings');
+const small = () => import('./Small');
+const APP = {
+  explorer: page(() => import('./Explorer')), ie: page(() => import('./InternetExplorer')), portfolio: page(() => import('./Portfolio')),
+  project: page(() => import('./Project')), pdf: page(() => import('./DocumentViewer')), notepad: page(() => import('./Notepad')),
+  calculator: page(() => import('./Calculator')), paint: page(() => import('./Paint')), cmd: page(() => import('./CommandPrompt')), run: page(() => import('./Run')),
+  'media-player': page(() => import('./MediaPlayer')), spicetify: page(() => import('./Spicetify')), messenger: page(() => import('./Messenger')),
+  'photo-viewer': page(() => import('./PhotoViewer')), gadgets: page(() => import('../desktop/Gadgets'), 'Gallery'),
+  minesweeper: page(() => import('./Minesweeper')), solitaire: page(() => import('./Solitaire')), cube: page(() => import('./Cube')), flappy: page(() => import('./Flappy')),
+  'task-manager': page(() => import('./TaskManager')), 'device-manager': page(() => import('./DeviceManager')),
+  'control-panel': page(settings, 'ControlPanel'), personalize: page(settings, 'Personalize'), sounds: page(settings, 'Sounds'), mixer: page(settings, 'Mixer'),
+  system: page(settings, 'System'), winver: page(settings, 'Winver'), update: page(settings, 'Update'),
+  achievements: page(() => import('./Achievements')), gta: page(small, 'Gta'), 'plant-doctor': page(small, 'PlantDoctor'), defrag: page(small, 'Defrag'),
+  dialog: page(() => import('./Dialog')),
 };
 
+const AppRouter = ({ windowData }) => {
+  const App = APP[windowData.component];
+  return App ? <Suspense fallback={<div className="app-wait"><span className="ring blue" /></div>}><App windowData={windowData} /></Suspense> : null;
+};
 export default AppRouter;
-

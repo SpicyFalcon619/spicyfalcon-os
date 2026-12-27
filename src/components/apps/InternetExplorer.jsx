@@ -1,197 +1,91 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
+import { Magnifier } from '../desktop/StartMenu';
+import { launch, message } from '../../lib/launch';
+import { portfolioData } from '../../data/portfolioData';
+import { PAGES } from './RetroWeb';
 
-// Sites that are known to block embedding via X-Frame-Options / CSP
-// These will be auto-opened in the real browser instead of shown in the iframe
-const BLOCKED_HOSTS = [
-  'github.com', 'linkedin.com', 'spotify.com', 'open.spotify.com',
-  'instagram.com', 'twitter.com', 'x.com', 'facebook.com',
-  'google.com', 'youtube.com', 'notion.so', 'notion.site',
-  'figma.com', 'canva.com',
-];
-
-const isLikelyBlocked = (url) => {
-  if (!url || url === 'about:blank') return false;
-  try {
-    const host = new URL(url).hostname;
-    return BLOCKED_HOSTS.some(b => host === b || host.endsWith('.' + b));
-  } catch {
-    return false;
-  }
+const HOME = 'spicy://home';
+// These sites refuse to be shown inside another page
+const BLOCKED = ['github.com', 'linkedin.com', 'spotify.com', 'instagram.com', 'twitter.com', 'x.com', 'facebook.com', 'google.com', 'youtube.com', 'notion.so', 'notion.site', 'figma.com', 'canva.com', 'bing.com', 'orcid.org', 'wikipedia.org', 'microsoft.com', 'reddit.com'];
+const host = (url) => { try { return new URL(url).hostname; } catch { return url; } };
+const blocked = (url) => BLOCKED.some((b) => host(url) === b || host(url).endsWith(`.${b}`));
+const FAVES = [['SpicyNet', HOME], ['SpicyTube', 'spicy://tube'], ['SpicyBook', 'spicy://book'], ['My portfolio', 'https://spicyfalcon619.github.io'], ['Nestly', 'https://nestly-core.vercel.app'], ['Drawer 378', 'https://spicyfalcon619.github.io/University/'], ['GitHub', portfolioData.personal.github]];
+const BARS = ['SpicySearch', 'Free Smileys 4 U', 'WeatherBuddy', 'Coupon Wizard', 'Ringtone Central', 'My Horoscope Bar', 'PC Speed Doctor', 'Cursor Mania'];
+const tidy = (text) => {
+  const t = text.trim();
+  if (/^spicy:\/\/search\?/i.test(t)) return t;
+  if (/^spicy:/i.test(t)) return PAGES[t.toLowerCase().replace(/\/$/, '')] ? t.toLowerCase().replace(/\/$/, '') : 'spicy://missing';
+  if (/^https?:\/\//i.test(t)) return t;
+  if (/^[^\s]+\.[a-z]{2,}(\/|$|\?)/i.test(t)) return `https://${t}`;
+  return `spicy://search?${t}`;
 };
-
-const NavBtn = ({ children, onClick, disabled, title }) => (
-  <button onClick={onClick} disabled={disabled} title={title} style={{
-    minWidth: 26, height: 26, background: disabled ? 'transparent' : '#e8edf2',
-    border: '1px solid', borderColor: disabled ? 'transparent' : '#abadb3',
-    borderRadius: 3, cursor: disabled ? 'default' : 'pointer',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    fontSize: 13, color: disabled ? '#bbb' : '#333', padding: '0 6px',
-    userSelect: 'none', fontFamily: 'Tahoma, sans-serif',
-  }}>
-    {children}
-  </button>
-);
+const Arrow = ({ flip }) => <svg width="13" height="12" viewBox="0 0 13 12" style={flip ? { transform: 'scaleX(-1)' } : undefined}><path d="M6 .8L.8 6 6 11.200V8h6.400V4H6z" fill="#fff" stroke="#1c3f6e" strokeWidth=".7" /></svg>;
 
 const InternetExplorer = ({ windowData }) => {
-  const closeWindow = useWindowStore(state => state.closeWindow);
-  const initialUrl = windowData?.appData?.url || 'about:blank';
+  const { id, appData } = windowData;
+  const first = tidy(appData?.url || HOME);
+  const [hist, setHist] = useState([first]);
+  const [at, setAt] = useState(0);
+  const [text, setText] = useState(first);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(!first.startsWith('spicy:'));
+  const [bars, setBars] = useState(appData?.toolbars || 0);
+  const [turn, setTurn] = useState(0);
+  const frame = useRef(null);
+  const url = hist[at];
+  const local = url.startsWith('spicy:');
+  const [Page, title] = local ? (url.startsWith('spicy://search?') ? PAGES.search : PAGES[url]) : [];
+  const name = title || (local ? url : host(url));
 
-  const [history, setHistory] = useState([initialUrl]);
-  const [histIdx, setHistIdx] = useState(0);
-  const [inputUrl, setInputUrl] = useState(initialUrl);
-  const [loading, setLoading] = useState(false);
-  const [autoOpened, setAutoOpened] = useState(false);
-  const iframeRef = useRef(null);
+  useEffect(() => { useWindowStore.getState().updateWindowTitle(id, `${name} - Windows Internet Explorer`); }, [id, name]);
+  useEffect(() => { setText(url); setBusy(!url.startsWith('spicy:') && !blocked(url)); }, [url, turn]);
+  useEffect(() => { if (!busy) return undefined; const t = setTimeout(() => setBusy(false), 12000); return () => clearTimeout(t); }, [busy, url]);
 
-  const currentUrl = history[histIdx];
-
-  // Sync input bar with current url
-  useEffect(() => {
-    if (currentUrl !== 'about:blank') setInputUrl(currentUrl);
-    
-    if (isLikelyBlocked(currentUrl) && !autoOpened) {
-      window.open(currentUrl, '_blank');
-      setAutoOpened(true);
-      closeWindow(windowData.id);
-    }
-  }, [currentUrl, autoOpened, closeWindow, windowData.id]);
-
-  const navigateTo = (url) => {
-    let finalUrl = url.trim();
-    if (!finalUrl) return;
-
-    if (!/^https?:\/\//i.test(finalUrl) && finalUrl !== 'about:blank') {
-      if (finalUrl.includes(' ') || !finalUrl.includes('.')) {
-        finalUrl = `https://www.bing.com/search?q=${encodeURIComponent(finalUrl)}`;
-      } else {
-        finalUrl = 'https://' + finalUrl;
-      }
-    }
-
-    // Blocked sites show an info page — no new tab
-    if (isLikelyBlocked(finalUrl)) {
-      setAutoOpened(true);
-      // Still push to history so back button works
-      const newHist = [...history.slice(0, histIdx + 1), finalUrl];
-      setHistory(newHist);
-      setHistIdx(newHist.length - 1);
-      return;
-    }
-
-    setAutoOpened(false);
-    const newHist = [...history.slice(0, histIdx + 1), finalUrl];
-    setHistory(newHist);
-    setHistIdx(newHist.length - 1);
-    setLoading(true);
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter') navigateTo(inputUrl);
-  };
-
-  const goBack = () => { if (histIdx > 0) { setHistIdx(h => h - 1); setLoading(true); } };
-  const goForward = () => { if (histIdx < history.length - 1) { setHistIdx(h => h + 1); setLoading(true); } };
-  const refresh = () => {
-    if (iframeRef.current && currentUrl !== 'about:blank') {
-      iframeRef.current.src = currentUrl;
-      setLoading(true);
-    }
-  };
+  const go = (to) => { const next = tidy(to); if (next === url) { setTurn((n) => n + 1); return; } setHist((h) => [...h.slice(0, at + 1), next]); setAt(at + 1); };
+  const menu = (label) => message({ title: 'Internet Explorer', text: { Page: 'Zoom, Style, Compatibility View. You never clicked any of them.', Safety: 'This browser is safe. It only knows about nine sites.', Tools: 'Internet Options. The place where a cousin once "deleted the internet".' }[label] });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', background: '#fff' }}>
-      {/* ── TOOLBAR ── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 4, padding: '4px 6px',
-        background: 'linear-gradient(180deg, #dce8f5 0%, #c5d9ee 100%)',
-        borderBottom: '1px solid #abadb3',
-      }}>
-        <NavBtn onClick={goBack} disabled={histIdx === 0} title="Back">◀</NavBtn>
-        <NavBtn onClick={goForward} disabled={histIdx >= history.length - 1} title="Forward">▶</NavBtn>
-        <NavBtn onClick={refresh} disabled={currentUrl === 'about:blank'} title="Refresh">↺</NavBtn>
-
-        {/* Address bar */}
-        <div style={{ display: 'flex', alignItems: 'center', flex: 1, marginLeft: 4, gap: 4 }}>
-          <img src="/assets/icons/ie.png" alt="" width={16} height={16}
-            style={{ flexShrink: 0 }}
-            onError={e => { e.target.style.display = 'none'; }} />
-          <input
-            type="text"
-            value={inputUrl}
-            onChange={e => setInputUrl(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Enter web address or search..."
-            style={{
-              flex: 1, padding: '3px 6px', border: '1px solid #abadb3',
-              background: '#fff', fontSize: 12,
-              fontFamily: 'Tahoma, sans-serif', outline: 'none',
-            }}
-          />
-          <NavBtn onClick={() => navigateTo(inputUrl)} title="Go">Go</NavBtn>
-        </div>
+    <>
+      <div className="nav">
+        <button type="button" className="nav-round" aria-label="Back" disabled={!at} onClick={() => setAt(at - 1)}><Arrow /></button>
+        <button type="button" className="nav-round fwd" aria-label="Forward" disabled={at >= hist.length - 1} onClick={() => setAt(at + 1)}><Arrow flip /></button>
+        <form className="address" onSubmit={(e) => { e.preventDefault(); go(text); }}>
+          <img src="/assets/icons/ie.png" alt="" />
+          <input value={text} aria-label="Address" spellCheck="false" onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} />
+          <button type="button" className="addr-btn" aria-label="Refresh" title="Refresh (F5)" onClick={() => { setTurn((n) => n + 1); if (!local) setBusy(true); }}><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#2f8a2f" strokeWidth="1.800"><path d="M11 6.500a4.500 4.500 0 1 1-1.400-3.200M11.500 1v3.200H8.300" /></svg></button>
+          <button type="button" className="addr-btn" aria-label="Stop" title="Stop (Esc)" onClick={() => setBusy(false)}><svg width="11" height="11"><path d="M1.500 1.500l8 8M9.500 1.500l-8 8" stroke="#b33" strokeWidth="2" /></svg></button>
+        </form>
+        <form className="search" onSubmit={(e) => { e.preventDefault(); if (query.trim()) go(`spicy://search?${query}`); }}><input value={query} placeholder="Search" aria-label="Search the web" onChange={(e) => setQuery(e.target.value)} /><Magnifier /></form>
       </div>
-
-      {/* ── CONTENT AREA ── */}
-      {isLikelyBlocked(currentUrl) ? (
-        /* Blocked site info page - no new tab opens */
-        <div style={{
-          flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
-          justifyContent: 'center', background: '#f4f6f8',
-          fontFamily: 'Tahoma, "Segoe UI", sans-serif', padding: 40, textAlign: 'center', gap: 14,
-        }}>
-          <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="30" stroke="#bbb" strokeWidth="2" fill="#e8e8e8"/>
-            <text x="32" y="43" textAnchor="middle" fontSize="28" fill="#aaa">:(</text>
-          </svg>
-          <div style={{ fontSize: 17, fontWeight: 'bold', color: '#222' }}>This page can't be displayed</div>
-          <div style={{ fontSize: 12, color: '#555', maxWidth: 400, lineHeight: 1.7 }}>
-            <strong>{(() => { try { return new URL(currentUrl).hostname; } catch { return currentUrl; } })()}</strong> refuses
-            to be embedded in other websites - this is their security policy, not a bug in SpicyFalcon OS.
-          </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', background: '#fff', border: '1px solid #ddd', borderRadius: 3, padding: '4px 10px', fontSize: 11, color: '#555' }}>
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 280 }}>{currentUrl}</span>
-            <button
-              onClick={() => navigator.clipboard.writeText(currentUrl).catch(() => {})}
-              style={{ border: '1px solid #aaa', borderRadius: 2, background: '#f0f0f0', cursor: 'pointer', padding: '2px 8px', fontSize: 11, whiteSpace: 'nowrap' }}
-            >Copy URL</button>
-          </div>
-          <div style={{ fontSize: 11, color: '#999' }}>Paste this URL in your browser to visit the page.</div>
+      <div className="pane">
+        <div className="ie-faves"><button type="button" className="star" onClick={() => message({ title: 'Favorites', text: 'Added to Favorites, next to 214 other pages you will never open again.' })}><img src="/assets/icons/w7/trophy.svg" alt="" width="16" height="16" />Favorites</button>
+          {FAVES.map(([label, to]) => <button key={label} type="button" onClick={() => go(to)}><img src="/assets/icons/ie.png" alt="" width="14" height="14" />{label}</button>)}
         </div>
-      ) : currentUrl === 'about:blank' ? (
-        /* Default blank page — styled like IE's "new tab" */
-        <div style={{
-          flex: 1, background: '#fff', display: 'flex', alignItems: 'center',
-          justifyContent: 'center', flexDirection: 'column', gap: 12,
-          fontFamily: 'Tahoma, sans-serif', color: '#999',
-        }}>
-          <img src="/assets/icons/ie.png" alt="" width={48} height={48}
-            onError={e => { e.target.style.display = 'none'; }} />
-          <span style={{ fontSize: 13 }}>Type an address or search query above to start browsing.</span>
+        {Array.from({ length: Math.min(bars, 17) }, (_, i) => (
+          <div key={i} className="ie-bar" style={{ '--c': `${(i * 67) % 360}` }}><b>{BARS[i % BARS.length]}</b><input className="field" aria-label="Toolbar search" placeholder="Search here instead!!" /><button type="button" className="btn" onClick={() => setBars((n) => n + 1)}>GO</button>
+            <span className="clip grow">{['Your PC may be slow. Click to make it slower.', 'You have (3) new smileys', 'It is 34 degrees somewhere', 'HOT: 10% off things you do not need'][i % 4]}</span>
+            <button type="button" className="linky" onClick={() => setBars((n) => n + 1)}>Uninstall</button></div>
+        ))}
+        <div className="ie-tabs">
+          <div className="ie-tab"><img src="/assets/icons/ie.png" alt="" width="16" height="16" /><span className="clip">{name}</span></div><button type="button" className="ie-new" aria-label="New tab" title="New Tab (Ctrl+T)" onClick={() => launch('ie')} />
+          <div className="end"><button type="button" onClick={() => go(HOME)} title="Home" aria-label="Home"><svg width="16" height="15" viewBox="0 0 16 15"><path d="M8 1L1 7.500h2V14h4v-4h2v4h4V7.500h2z" fill="#f4b63f" stroke="#7a5514" /></svg></button>
+            {['Page', 'Safety', 'Tools'].map((l) => <button key={l} type="button" onClick={() => menu(l)}>{l}<span className="drop">▼</span></button>)}
+            <button type="button" aria-label="Help" onClick={() => go('spicy://help')}><img src="/assets/icons/w7/help.svg" alt="" width="16" height="16" /></button></div>
         </div>
-      ) : (
-        <iframe
-          ref={iframeRef}
-          key={currentUrl}
-          src={currentUrl}
-          style={{ flex: 1, border: 'none' }}
-          title="browser"
-          onLoad={() => setLoading(false)}
-          onError={() => setLoading(false)}
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-        />
-      )}
-
-      {/* ── STATUS BAR ── */}
-      <div style={{
-        height: 20, background: '#f0f0f0', borderTop: '1px solid #d0d0d0',
-        display: 'flex', alignItems: 'center', padding: '0 8px',
-        fontSize: 11, color: '#555', fontFamily: 'Tahoma, sans-serif', flexShrink: 0,
-      }}>
-        {loading && currentUrl !== 'about:blank' ? `Loading ${currentUrl}...` : autoOpened ? 'Page opened in external browser' : currentUrl !== 'about:blank' ? 'Done' : ''}
+        <div className="grow" style={{ position: 'relative', overflow: 'hidden' }}>
+          {local ? <div className="web text" key={`${url}${turn}`}><Page go={go} bar={() => setBars((n) => n + 1)} query={decodeURIComponent(url.split('?')[1] || '')} /></div>
+            : blocked(url) ? (
+              <div className="ie-error"><img src="/assets/icons/w7/info.svg" alt="" width="40" height="40" /><div><h1>Internet Explorer cannot display the webpage</h1>
+                <p><b>{host(url)}</b> does not allow itself to be shown inside another website. That is its own security rule, not a fault here.</p>
+                <p>What you can try:</p><p><button type="button" className="btn default" onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}>Open it in a new tab</button></p></div></div>
+            ) : <iframe ref={frame} key={`${url}${turn}`} src={url} title={name} onLoad={() => setBusy(false)} sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" />}
+        </div>
+        <div className="statusbar"><div className="grow clip">{busy ? `Waiting for ${host(url)}...` : 'Done'}</div>
+          {busy && <div className="progress marquee" style={{ width: 90, height: 11, marginRight: 10 }}><i /></div>}
+          <span>Internet | Protected Mode: On</span><span style={{ border: 0, boxShadow: 'none' }}>100%</span></div>
       </div>
-    </div>
+    </>
   );
 };
-
 export default InternetExplorer;

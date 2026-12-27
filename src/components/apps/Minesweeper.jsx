@@ -1,232 +1,80 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MenuBar } from '../shared/Menu';
+import useWindowStore from '../../store/useWindowStore';
+import { message } from '../../lib/launch';
+import { missionPassed } from '../../lib/eggs';
+import { play } from '../../lib/sounds';
 
-const DIFFICULTIES = {
-  beginner: { rows: 9, cols: 9, mines: 10, label: 'Beginner' },
-  intermediate: { rows: 16, cols: 16, mines: 40, label: 'Intermediate' },
-  expert: { rows: 16, cols: 30, mines: 99, label: 'Expert' }
-};
+const LEVELS = { Beginner: [9, 9, 10], Intermediate: [16, 16, 40], Advanced: [30, 16, 99] };
+const INK = ['', '#1b46c9', '#1f7a1f', '#c01c1c', '#1a1a8c', '#8a1a1a', '#127f86', '#111', '#666'];
+const near = (i, w, h) => { const x = i % w; const y = (i / w) | 0; const out = []; for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) if ((dx || dy) && x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < h) out.push(i + dy * w + dx); return out; };
 
-const IconBomb = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="11.5" cy="11.5" r="5.5" fill="#000" />
-    <path d="M11.5 6V3" />
-    <path d="M15.4 7.6l2.1-2.1" />
-    <path d="M7.6 7.6L5.5 5.5" />
-    <path d="M17 11.5h3" />
-    <path d="M4 11.5H1" />
-    <path d="M15.4 15.4l2.1 2.1" />
-    <path d="M7.6 15.4l-2.1 2.1" />
-    <path d="M11.5 17v3" />
-  </svg>
-);
+const Minesweeper = ({ windowData }) => {
+  const [level, setLevel] = useState('Beginner');
+  const [w, h, mines] = LEVELS[level];
+  const [round, setRound] = useState(0);
+  const blank = () => ({ mine: null, open: new Set(), flag: new Set(), over: null, hit: -1 });
+  const [g, setG] = useState(blank);
+  const [secs, setSecs] = useState(0);
+  const start = (l = level) => { setLevel(l); setG(blank()); setSecs(0); setRound((r) => r + 1); };
+  const S = level === 'Advanced' ? 24 : 32;
+  useEffect(() => { useWindowStore.getState().patchWindow(windowData.id, { width: w * S + 78, height: h * S + 150 }); }, [level, w, h, S, windowData.id]);
+  useEffect(() => { if (!g.mine || g.over) return undefined; const t = setInterval(() => setSecs((s) => s + 1), 1000); return () => clearInterval(t); }, [g.mine, g.over]);
+  const count = useMemo(() => (g.mine ? Array.from({ length: w * h }, (_, i) => near(i, w, h).filter((j) => g.mine.has(j)).length) : []), [g.mine, w, h]);
 
-const IconFlag = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="red" stroke="red" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-    <line x1="4" y1="22" x2="4" y2="15" stroke="#000" />
-  </svg>
-);
-
-const IconFace = ({ status }) => {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffcc00" stroke="#000" strokeWidth="1.5">
-      <circle cx="12" cy="12" r="10" />
-      {status === 'dead' ? (
-        <>
-          <path d="M9 10l-2-2m0 2l2-2" strokeLinecap="round" />
-          <path d="M17 10l-2-2m0 2l2-2" strokeLinecap="round" />
-          <path d="M9 16c1.5-1 4.5-1 6 0" strokeLinecap="round" />
-        </>
-      ) : status === 'win' ? (
-        <>
-          <path d="M7 10h10v2a5 5 0 0 1-10 0z" fill="#000" />
-          <circle cx="9" cy="9" r="1.5" fill="#000" stroke="none" />
-          <circle cx="15" cy="9" r="1.5" fill="#000" stroke="none" />
-        </>
-      ) : (
-        <>
-          <circle cx="9" cy="9" r="1.5" fill="#000" stroke="none" />
-          <circle cx="15" cy="9" r="1.5" fill="#000" stroke="none" />
-          <path d="M8 15a4 4 0 0 0 8 0" strokeLinecap="round" fill="none" />
-        </>
-      )}
-    </svg>
-  );
-};
-
-const createBoard = (rows, cols, mines) => {
-  let board = Array(rows).fill(null).map(() => Array(cols).fill({ isMine: false, isRevealed: false, isFlagged: false, neighborMines: 0 }));
-  
-  let minesPlaced = 0;
-  while(minesPlaced < mines) {
-    const r = Math.floor(Math.random() * rows);
-    const c = Math.floor(Math.random() * cols);
-    if (!board[r][c].isMine) {
-      board[r][c] = { ...board[r][c], isMine: true };
-      minesPlaced++;
+  const dig = (i) => {
+    if (g.over || g.flag.has(i)) return;
+    let { mine } = g;
+    if (!mine) {
+      // The first click is always safe, and always opens something
+      const safe = new Set([i, ...near(i, w, h)]);
+      const spots = Array.from({ length: w * h }, (_, k) => k).filter((k) => !safe.has(k));
+      mine = new Set();
+      while (mine.size < mines) mine.add(spots.splice((Math.random() * spots.length) | 0, 1)[0]);
     }
-  }
-  
-  for(let r=0; r<rows; r++) {
-    for(let c=0; c<cols; c++) {
-      if(!board[r][c].isMine) {
-        let count = 0;
-        for(let i=-1; i<=1; i++) {
-          for(let j=-1; j<=1; j++) {
-            if(r+i >= 0 && r+i < rows && c+j >= 0 && c+j < cols && board[r+i][c+j].isMine) count++;
-          }
-        }
-        board[r][c] = { ...board[r][c], neighborMines: count };
-      }
-    }
-  }
-  return board;
-};
-
-const Minesweeper = () => {
-  const [difficulty, setDifficulty] = useState('beginner');
-  const conf = DIFFICULTIES[difficulty];
-  const [board, setBoard] = useState(createBoard(conf.rows, conf.cols, conf.mines));
-  const [gameOver, setGameOver] = useState(false);
-  const [win, setWin] = useState(false);
-  const [time, setTime] = useState(0);
-  const [timerRunning, setTimerRunning] = useState(false);
-
-  useEffect(() => {
-    let t;
-    if (timerRunning && !gameOver && !win) {
-      t = setInterval(() => setTime(prev => prev < 999 ? prev + 1 : prev), 1000);
-    }
-    return () => clearInterval(t);
-  }, [timerRunning, gameOver, win]);
-
-  const handleDifficultyChange = (e) => {
-    const newDiff = e.target.value;
-    setDifficulty(newDiff);
-    const newConf = DIFFICULTIES[newDiff];
-    setBoard(createBoard(newConf.rows, newConf.cols, newConf.mines));
-    setGameOver(false);
-    setWin(false);
-    setTime(0);
-    setTimerRunning(false);
-  };
-
-  const revealCell = (r, c) => {
-    if (gameOver || win || board[r][c].isRevealed || board[r][c].isFlagged) return;
-    if (!timerRunning) setTimerRunning(true);
-    
-    let newBoard = JSON.parse(JSON.stringify(board));
-    
-    if (newBoard[r][c].isMine) {
-      setGameOver(true);
-      newBoard[r][c].isRevealed = true;
-      setBoard(newBoard);
+    const n = (k) => near(k, w, h).filter((j) => mine.has(j)).length;
+    let todo = [i];
+    // Clicking an open number with enough flags opens the rest around it
+    if (g.open.has(i)) { const ring = near(i, w, h); if (ring.filter((j) => g.flag.has(j)).length !== n(i)) return; todo = ring.filter((j) => !g.flag.has(j)); }
+    const boom = todo.find((j) => mine.has(j));
+    if (boom !== undefined) {
+      play('boom');
+      setG({ ...g, mine, over: 'lost', hit: boom });
+      setTimeout(async () => { if (await message({ title: 'Game Lost', icon: 'info', main: 'Sorry, you lost this game. Better luck next time!', text: `Time: ${secs} seconds`, buttons: ['Play again', 'Close'] }) === 'Play again') start(); }, 1300);
       return;
     }
-
-    const floodFill = (row, col) => {
-      if (row < 0 || row >= conf.rows || col < 0 || col >= conf.cols || newBoard[row][col].isRevealed || newBoard[row][col].isFlagged) return;
-      newBoard[row][col].isRevealed = true;
-      if (newBoard[row][col].neighborMines === 0) {
-        for(let i=-1; i<=1; i++) {
-          for(let j=-1; j<=1; j++) {
-            floodFill(row+i, col+j);
-          }
-        }
-      }
-    };
-
-    floodFill(r, c);
-    setBoard(newBoard);
-    checkWin(newBoard);
+    const open = new Set(g.open);
+    while (todo.length) { const k = todo.pop(); if (open.has(k) || g.flag.has(k)) continue; open.add(k); if (!n(k)) todo.push(...near(k, w, h)); }
+    play('click');
+    const won = open.size === w * h - mines;
+    setG({ ...g, mine, open, over: won ? 'won' : null });
+    if (won) {
+      const key = `sf-mines-${level}`; const best = Number(localStorage.getItem(key) || Infinity); if (secs < best) localStorage.setItem(key, secs);
+      missionPassed(`${secs} seconds`);
+      setTimeout(async () => { if (await message({ title: 'Game Won', icon: 'info', main: 'Congratulations, you won the game!', text: `Time: ${secs} seconds\nBest time: ${Math.min(best, secs)} seconds`, buttons: ['Play again', 'Close'] }) === 'Play again') start(); }, 5400);
+    }
   };
-
-  const toggleFlag = (e, r, c) => {
-    e.preventDefault();
-    if (gameOver || win || board[r][c].isRevealed) return;
-    if (!timerRunning) setTimerRunning(true);
-    
-    let newBoard = JSON.parse(JSON.stringify(board));
-    newBoard[r][c].isFlagged = !newBoard[r][c].isFlagged;
-    setBoard(newBoard);
-  };
-
-  const checkWin = (b) => {
-    let unrevealedSafe = 0;
-    b.forEach(row => row.forEach(cell => {
-      if (!cell.isMine && !cell.isRevealed) unrevealedSafe++;
-    }));
-    if (unrevealedSafe === 0) setWin(true);
-  };
-
-  const restart = () => {
-    setBoard(createBoard(conf.rows, conf.cols, conf.mines));
-    setGameOver(false);
-    setWin(false);
-    setTime(0);
-    setTimerRunning(false);
-  };
-
-  const flagCount = board.flat().filter(c => c.isFlagged).length;
-  const minesLeft = conf.mines - flagCount;
-
+  const flag = (e, i) => { e.preventDefault(); e.stopPropagation(); if (g.over || g.open.has(i)) return; const f = new Set(g.flag); if (!f.delete(i)) f.add(i); play('card'); setG({ ...g, flag: f }); };
+  const hold = useRef(null);
   return (
-    <div style={{ backgroundColor: '#c0c0c0', height: '100%', display: 'flex', flexDirection: 'column' }}>
-      
-      {/* Menu Bar */}
-      <div style={{ padding: '2px 5px', borderBottom: '1px solid #808080', backgroundColor: '#eef2f5', display: 'flex', gap: '10px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <span style={{ fontSize: '12px', fontFamily: 'Tahoma' }}>Difficulty:</span>
-          <select value={difficulty} onChange={handleDifficultyChange} style={{ fontSize: '11px', fontFamily: 'Tahoma', padding: '1px' }}>
-            <option value="beginner">Beginner</option>
-            <option value="intermediate">Intermediate</option>
-            <option value="expert">Expert</option>
-          </select>
+    <div className="mines col" style={{ height: '100%' }}>
+      <MenuBar menus={[['Game', [{ label: 'New game', short: 'F2', action: () => start() }, '-', ...Object.keys(LEVELS).map((l) => ({ label: l, mark: l === level && 'dot', action: () => start(l) }))]], ['Help', [{ label: 'How to play', action: () => message({ title: 'Minesweeper', main: 'Nobody told you either', text: 'A number says how many mines touch it. Right-click (or press and hold) to plant a flag. Click a number that has all its flags to open the rest.' }) }]]]} />
+      <div className="grow" style={{ display: 'grid', placeItems: 'center' }}>
+        <div className="mine-grid" key={round} style={{ gridTemplateColumns: `repeat(${w}, ${S}px)`, fontSize: S * 0.62 }}>
+          {Array.from({ length: w * h }, (_, i) => {
+            const open = g.open.has(i); const mine = g.over && g.mine?.has(i);
+            return (
+              <button key={i} type="button" style={{ width: S, height: S, color: INK[count[i]] }} className={`mc${open ? ' open' : ''}${g.hit === i ? ' hit' : ''}`} aria-label={open ? `Open, ${count[i]}` : g.flag.has(i) ? 'Flagged' : 'Covered'}
+                onClick={() => dig(i)} onContextMenu={(e) => flag(e, i)} onTouchStart={(e) => { hold.current = setTimeout(() => flag(e, i), 450); }} onTouchEnd={() => clearTimeout(hold.current)}>
+                {mine && !g.flag.has(i) ? <svg width={S * 0.7} height={S * 0.7} viewBox="-10 -10 20 20"><path d="M0-9V9M-9 0H9M-6-6L6 6M6-6L-6 6" stroke="#222" strokeWidth="1.800" /><circle r="6" fill="#333" /><circle cx="-2" cy="-2" r="1.700" fill="#fff" /></svg>
+                  : g.flag.has(i) ? <svg width={S * 0.6} height={S * 0.65} viewBox="0 0 16 18"><path d="M3 1v16" stroke="#444" strokeWidth="2" /><path d="M4 1.500l11 4.200L4 10z" fill="#e33a25" stroke="#8c1609" strokeWidth=".7" /></svg> : open && count[i] ? count[i] : null}
+              </button>
+            );
+          })}
         </div>
       </div>
-
-      <div style={{ padding: '10px', display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'auto', flex: 1 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: `${conf.cols * 25}px`, border: '2px solid #808080', borderRightColor: '#fff', borderBottomColor: '#fff', padding: '5px', marginBottom: '10px', backgroundColor: '#c0c0c0' }}>
-          <div style={{ backgroundColor: '#000', color: 'red', fontFamily: 'monospace', fontSize: '24px', padding: '0 5px', width: '45px', textAlign: 'right' }}>
-            {minesLeft.toString().padStart(3, '0')}
-          </div>
-          <button onClick={restart} style={{ padding: '0px 3px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #fff', borderRightColor: '#808080', borderBottomColor: '#808080', backgroundColor: '#c0c0c0' }}>
-            <IconFace status={gameOver ? 'dead' : win ? 'win' : 'normal'} />
-          </button>
-          <div style={{ backgroundColor: '#000', color: 'red', fontFamily: 'monospace', fontSize: '24px', padding: '0 5px', width: '45px', textAlign: 'right' }}>
-            {time.toString().padStart(3, '0')}
-          </div>
-        </div>
-        
-        <div style={{ border: '3px solid #808080', borderRightColor: '#fff', borderBottomColor: '#fff', display: 'grid', gridTemplateColumns: `repeat(${conf.cols}, 25px)`, gridTemplateRows: `repeat(${conf.rows}, 25px)`, userSelect: 'none' }}>
-          {board.map((row, r) => row.map((cell, c) => (
-            <div 
-              key={`${r}-${c}`}
-              onMouseUp={(e) => {
-                if (e.button === 0) revealCell(r, c);
-                else if (e.button === 2) toggleFlag(e, r, c);
-              }}
-              onContextMenu={(e) => e.preventDefault()}
-              style={{
-                width: '25px', height: '25px',
-                backgroundColor: '#c0c0c0',
-                border: cell.isRevealed ? '1px solid #808080' : '2px solid #fff',
-                borderBottomColor: cell.isRevealed ? '#808080' : '#808080',
-                borderRightColor: cell.isRevealed ? '#808080' : '#808080',
-                borderTopColor: cell.isRevealed ? '#808080' : '#fff',
-                borderLeftColor: cell.isRevealed ? '#808080' : '#fff',
-                display: 'flex', justifyContent: 'center', alignItems: 'center',
-                fontWeight: 'bold', fontSize: '14px', cursor: 'default',
-                color: cell.neighborMines === 1 ? 'blue' : cell.neighborMines === 2 ? 'green' : cell.neighborMines === 3 ? 'red' : cell.neighborMines === 4 ? 'darkblue' : cell.neighborMines === 5 ? 'darkred' : cell.neighborMines === 6 ? 'teal' : cell.neighborMines === 7 ? 'black' : 'gray'
-              }}
-            >
-              {cell.isRevealed ? (cell.isMine ? <IconBomb /> : cell.neighborMines > 0 ? cell.neighborMines : '') : (cell.isFlagged ? <IconFlag /> : '')}
-            </div>
-          )))}
-        </div>
-      </div>
+      <div className="mine-foot"><span><img src="/assets/icons/w7/exe.svg" alt="" hidden /><svg width="24" height="24" viewBox="-12 -12 24 24"><circle r="10" fill="#f8f8f2" stroke="#556" strokeWidth="2" /><path d="M0-6V0L4 3" stroke="#223" strokeWidth="1.800" fill="none" /></svg><b>{secs}</b></span><span><b>{mines - g.flag.size}</b><svg width="24" height="24" viewBox="-10 -10 20 20"><path d="M0-9V9M-9 0H9M-6-6L6 6M6-6L-6 6" stroke="#dfe6ee" strokeWidth="1.800" /><circle r="6" fill="#222" stroke="#99a" /></svg></span></div>
     </div>
   );
 };
-
 export default Minesweeper;

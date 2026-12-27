@@ -1,71 +1,70 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { DESKTOP_ITEMS, TRASH } from '../data/files';
 
-const initialIcons = [
-  { id: 'recycle-bin',    title: 'Recycle Bin',    icon: '/assets/icons/recycle-bin.png', iconFull: '/assets/icons/recycle-bin-full.png', isEmpty: true, x: 20, y: 20 },
-  { id: 'my-computer',   title: 'My Computer',     icon: '/assets/icons/computer.png',      component: 'my-computer', x: 20, y: 100 },
-  { id: 'about-me',      title: 'About Me.txt',    icon: '/assets/icons/notepad.png',       component: 'portfolio', appData: { section: 'about' }, x: 20, y: 180 },
-  { id: 'wastopia-icon', title: 'Wastopia',         icon: '/assets/icons/ie.png',            component: 'external-link', appData: { url: 'https://project-wastopia.vercel.app' }, x: 20, y: 260 },
-  { id: 'spicetify-icon', title: 'Spicetify',       icon: '/assets/icons/spicetify.svg',     component: 'spicetify', x: 20, y: 340 },
-  { id: 'task-manager',  title: 'Task Manager',     icon: '/assets/icons/task-manager.svg',  x: 20, y: 420 },
-  { id: 'projects',      title: 'My Projects',      icon: '/assets/icons/explorer.png',      component: 'portfolio', appData: { section: 'projects' }, x: 110, y: 100 },
-  { id: 'resume',        title: 'Resume.pdf',       icon: '/assets/icons/pdf.svg',           component: 'pdf', appData: { url: '/resume.pdf', fileName: 'Ahmad_Maruf_Hossain_Resume.pdf' }, x: 110, y: 20 }
-];
+// A return within the same browser tab skips the boot, like waking from sleep.
+const booted = () => { try { return sessionStorage.getItem('sf-booted') === '1'; } catch { return false; } };
 
-const useDesktopStore = create((set) => ({
-  icons: initialIcons,
-  selectedIconIds: [],
-  contextMenu: { visible: false, x: 0, y: 0 },
-  startMenuVisible: false,
-  systemTrayPopup: null,
-  globalVolume: 50,
-  
-  hasBooted: false,
-  setHasBooted: () => set({ hasBooted: true }),
-  setGlobalVolume: (vol) => set({ globalVolume: vol }),
+const useDesktopStore = create(persist((set, get) => ({
+  // Saved on this computer
+  spots: {},                       // where the visitor dragged an icon: { id: { x, y } }
+  extra: [],                       // files and folders the visitor made: { id, name, type, text }
+  names: {},                       // renamed icons
+  binned: [],                      // desktop icons in the Recycle Bin
+  trash: TRASH.map((t) => t.id),   // what is still in the bin from the start
+  iconSize: 48,
+  showIcons: true,
 
-  selectIcon: (id, multi = false) => set((state) => ({
-    selectedIconIds: multi 
-      ? (state.selectedIconIds.includes(id) ? state.selectedIconIds : [...state.selectedIconIds, id])
-      : [id],
-    contextMenu: { visible: false, x: 0, y: 0 },
-    startMenuVisible: false,
-    systemTrayPopup: null
-  })),
+  // This visit only
+  power: booted() ? 'on' : 'boot', // boot | logon | welcome | on | locked | off | sleep | shutting
+  powerText: '',
+  selected: [],
+  renaming: null,
+  menu: null,                      // { x, y, items, up }
+  start: false,
+  flyout: null,                    // calendar | volume | network | battery | action | tray
+  balloon: null,                   // { title, text, icon, onClick }
 
-  setSelection: (ids) => set({
-    selectedIconIds: ids
-  }),
+  setPower: (power, powerText = '') => { if (power === 'on') { try { sessionStorage.setItem('sf-booted', '1'); } catch { /* private mode */ } } set({ power, powerText, start: false, flyout: null, menu: null }); },
+  select: (selected) => set({ selected }),
+  setRenaming: (renaming) => set({ renaming }),
+  setSpot: (id, x, y) => set((s) => ({ spots: { ...s.spots, [id]: { x, y } } })),
+  resetSpots: () => set({ spots: {} }),
+  setIconSize: (iconSize) => set({ iconSize }),
+  toggleIcons: () => set((s) => ({ showIcons: !s.showIcons })),
+  rename: (id, name) => set((s) => (name.trim()
+    ? { names: { ...s.names, [id]: name.trim() }, renaming: null }
+    : { renaming: null })),
+  addFile: (type, name, text = '') => {
+    const id = `my-${Date.now().toString(36)}`;
+    const taken = new Set(get().extra.map((e) => get().names[e.id] || e.name));
+    const [, stem, ext = ''] = name.match(/^(.*?)(\.[^.]+)?$/);
+    let final = name;
+    for (let i = 2; taken.has(final); i++) final = `${stem} (${i})${ext}`;
+    set((s) => ({ extra: [...s.extra, { id, name: final, type, text }] }));
+    return id;
+  },
+  saveFile: (id, text) => set((s) => ({ extra: s.extra.map((e) => (e.id === id ? { ...e, text } : e)) })),
+  throwAway: (ids) => set((s) => ({ binned: [...new Set([...s.binned, ...ids.filter((i) => i !== 'recycle-bin')])], selected: [] })),
+  restoreFile: (id) => set((s) => (s.binned.includes(id)
+    ? { binned: s.binned.filter((b) => b !== id) }
+    : { trash: s.trash.filter((t) => t !== id), extra: s.extra.some((e) => e.id === id) ? s.extra : [...s.extra, { id, ...pick(id) }] })),
+  emptyBin: () => set((s) => ({ trash: [], binned: s.binned.filter((b) => DESKTOP_ITEMS.some((d) => d.id === b)), extra: s.extra.filter((e) => !s.binned.includes(e.id)) })),
+  refillBin: () => set({ trash: TRASH.map((t) => t.id) }),
 
-  clearSelection: () => set({ 
-    selectedIconIds: [], 
-    contextMenu: { visible: false, x: 0, y: 0 }, 
-    startMenuVisible: false,
-    systemTrayPopup: null 
-  }),
-
-  updateIconPosition: (id, x, y) => set((state) => ({
-    icons: state.icons.map(icon => icon.id === id ? { ...icon, x, y } : icon)
-  })),
-
-  showContextMenu: (x, y) => set({
-    contextMenu: { visible: true, x, y },
-    startMenuVisible: false
-  }),
-
-  hideContextMenu: () => set({ contextMenu: { visible: false, x: 0, y: 0 } }),
-
-  setSystemTrayPopup: (popup) => set((state) => ({ 
-    systemTrayPopup: state.systemTrayPopup === popup ? null : popup,
-    startMenuVisible: false,
-    contextMenu: { visible: false, x: 0, y: 0 }
-  })),
-
-  toggleStartMenu: () => set((state) => ({
-    startMenuVisible: !state.startMenuVisible,
-    contextMenu: { visible: false, x: 0, y: 0 }
-  })),
-
-  hideStartMenu: () => set({ startMenuVisible: false })
+  openMenu: (menu) => set({ menu, start: false, flyout: null }),
+  closeMenu: () => set((s) => (s.menu ? { menu: null } : s)),
+  toggleStart: () => set((s) => ({ start: !s.start, flyout: null, menu: null })),
+  closeStart: () => set((s) => (s.start ? { start: false } : s)),
+  toggleFlyout: (name) => set((s) => ({ flyout: s.flyout === name ? null : name, start: false, menu: null })),
+  dismiss: () => set((s) => (s.start || s.flyout || s.menu ? { start: false, flyout: null, menu: null } : s)),
+  notify: (balloon) => set({ balloon: balloon && { ...balloon, key: Date.now() } }),
+}), {
+  name: 'spicyfalcon-desktop',
+  version: 1,
+  partialize: ({ spots, extra, names, binned, trash, iconSize, showIcons }) => ({ spots, extra, names, binned, trash, iconSize, showIcons }),
 }));
+
+const pick = (id) => { const t = TRASH.find((x) => x.id === id); return { name: t.name, type: 'text', text: t.text }; };
 
 export default useDesktopStore;

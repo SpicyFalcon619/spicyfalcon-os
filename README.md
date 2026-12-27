@@ -1,34 +1,52 @@
 # SpicyFalcon OS
 
-**A portfolio you boot into.** SpicyFalcon OS recreates a Windows 7 desktop in the browser: draggable windows, a taskbar, a Start menu and a dozen working apps. My projects, skills and resume live inside it as files and programs.
+**A portfolio you boot into.** It is a Windows 7 PC from about 2010, rebuilt in the browser: glass windows, the glowing Start orb, the startup sound, gadgets, a messenger, a toolbar problem. My projects and my resume are files and programs on it.
 
 **[spicyfalcon-os.vercel.app](https://spicyfalcon-os.vercel.app)** · [Resume (PDF)](https://spicyfalcon-os.vercel.app/resume.pdf) · [Classic portfolio](https://spicyfalcon619.github.io)
 
-![The SpicyFalcon OS desktop with its icons, the Start menu open and the taskbar](docs/screenshot.png)
+![The desktop with the Start menu open, an Explorer window and Windows Media Player playing](docs/screenshot.png)
 
-## What you can do
+## The desktop
 
-| On the desktop | What it is |
+| Part | What works |
 |---|---|
-| **About Me.txt** | The portfolio app: about, skills, education and all projects, each opening its live site |
-| **Resume.pdf** | My resume in a document viewer, with Download and Open in new tab |
-| **My Computer** | A file explorer with quick links to GitHub, LinkedIn and email |
-| **Spicetify** | A Spotify-styled music player |
-| **Start menu** | MS Paint, Minesweeper, Command Prompt, Calculator, Task Manager, Device Manager, System Properties, Internet Explorer and more |
+| **Windows** | Drag, resize from every edge, minimise, maximise, Snap to the sides and the top, Shake to clear the rest, Peek, Flip 3D with Ctrl and the backtick key |
+| **Taskbar** | Pinned programs, live window previews, jump lists, volume, network, battery, clock with calendar, notifications |
+| **Start menu** | Search across programs, files and settings, All Programs, Run, shut down, restart, sleep, lock and log off |
+| **Desktop** | Icons you can move, rename and delete, right-click menus, a Recycle Bin, sticky notes, gadgets |
+| **Personalisation** | Themes, wallpapers, glass colours, sound schemes, a screen saver |
 
-Windows drag, focus, minimise and maximise; icons can be rearranged; right-clicking the desktop opens a context menu. There is a boot screen, a screensaver and, if you look for it, a blue screen.
+Everything is remembered between visits, in your own browser only.
+
+## The programs
+
+| Kind | Programs |
+|---|---|
+| **About me** | About Me, Resume.pdf, My Projects, Task Manager with a GitHub tab |
+| **Everyday** | Explorer, Internet Explorer, Notepad, Paint, Calculator, Photo Viewer, Command Prompt, Control Panel, Messenger |
+| **Music** | Windows Media Player with four tunes written for this desktop, and Spicetify, which plays a Spotify playlist through Spotify's own embed |
+| **Games** | Minesweeper, Solitaire, a 3D cube you can turn, Flappy Falcon |
+
+Internet Explorer opens a small web of its own, as it looked around 2010. Messenger answers questions about my projects; the replies are written in advance, and it says so.
+
+| | |
+|---|---|
+| ![Internet Explorer on SpicyNet, with Messenger in front](docs/web.jpg) | ![Solitaire, Minesweeper and the cube](docs/games.jpg) |
+
+There are also **25 hidden things**. Start > Games > Hidden Things keeps count and gives hints. Old habits help.
 
 ## How it works
 
-- **Window manager:** a Zustand store ([`useWindowStore`](src/store/useWindowStore.js)) keeps every open window's position, size and stacking order; the focused window always comes to the front. Dragging uses pointer capture, so a window never drops when the mouse moves fast.
-- **Apps load on demand:** [`AppRouter`](src/components/apps/AppRouter.jsx) lazy-loads each program the first time it is opened, which keeps the first load small.
-- **One source of content:** bio, skills, education and projects live in [`src/data/portfolioData.js`](src/data/portfolioData.js) and feed the portfolio app, Notepad, the Start menu and System Properties.
-- **No secrets and no audio files:** the music player uses Spotify's official embed, so there are no credentials in the browser and no songs stored on the site.
-- **Look and feel:** CSS custom properties recreate Aero glass, with [7.css](https://khang-nd.github.io/7.css/) for period-correct controls and Tabler icons.
+- **Window manager.** A Zustand store ([`useWindowStore`](src/store/useWindowStore.js)) holds every window's place, size, order and state. [`Window.jsx`](src/components/window/Window.jsx) does dragging with pointer capture, so a window never drops when the mouse moves fast.
+- **Own Aero stylesheet.** The glass, buttons, menus and controls are plain CSS in [`win7.css`](src/styles/win7.css). There is no UI kit underneath.
+- **No sound files.** Every sound and all four tunes are made in the browser with the Web Audio API ([`sounds.js`](src/lib/sounds.js), [`tunes.js`](src/lib/tunes.js)).
+- **Programs load when opened.** [`AppRouter`](src/components/apps/AppRouter.jsx) loads each program the first time it is needed, so the desktop itself stays light.
+- **One source of content.** Bio, skills, education and projects live in [`portfolioData.js`](src/data/portfolioData.js). About Me, Explorer, Messenger, the retro web pages and the phone page all read from it.
+- **Phones get a page, not a tiny desktop.** On a small screen the same content appears as one simple Windows 7 style window.
 
-## Tech stack
+Built with React 19, Vite and Zustand. Hosted on Vercel.
 
-React 19, Vite, Zustand, Framer Motion, 7.css, Tabler Icons, mathjs (calculator), and a Vercel serverless function. Hosted on Vercel.
+![Flip 3D with four open windows](docs/flip3d.jpg)
 
 ## Run it locally
 
@@ -38,25 +56,26 @@ npm run dev        # http://localhost:5173
 npm run build      # static output in dist/
 ```
 
-The music player plays the songs straight from Spotify through Spotify's official embed player, so no audio is stored on the site. The song list (titles, artists, covers and one Spotify link per song) is saved in `src/data/playlist.json`, matching the Spotify playlist. Visitors who are signed in to Spotify in their browser hear full songs; everyone else hears 30-second previews. The old `api/playlist.js` function is no longer used by the player.
+No keys are needed. The song list for Spicetify (titles, artists, covers and one Spotify link per song) is saved in `src/data/playlist.json`. Visitors signed in to Spotify hear full songs, everyone else hears 30-second previews.
 
 ## Project structure
 
 ```text
 src/
   components/
-    apps/        each program (Paint, Minesweeper, Portfolio, DocumentViewer, ...)
-    desktop/     desktop, icons, taskbar, Start menu, context menu
-    window/      the window frame and its draggable title bar
-    shared/      boot screen, screensaver, blue screen
-  store/         window, desktop and settings state (Zustand)
-  data/          portfolio content and the saved playlist
-api/             serverless function for the Spotify playlist
+    apps/        one file per program
+    desktop/     icons, taskbar, tray, Start menu, gadgets, Flip 3D, phone page
+    window/      the window frame
+    shared/      boot, logon and shutdown screens, screen saver, blue screen, effects
+  lib/           launching, sounds, tunes, power, hidden things
+  store/         windows, desktop, settings and finds (Zustand)
+  data/          programs, files, portfolio content, playlist
+  styles/        Aero, programs, effects
 public/          icons, wallpapers, album covers, resume.pdf
 ```
 
-[TUTORIAL.md](TUTORIAL.md) walks through how the whole system was built, phase by phase.
+[TUTORIAL.md](TUTORIAL.md) tells how the first version was built, phase by phase.
 
 ## Credits
 
-The Windows 7 look is a tribute; Windows and its icons are trademarks of Microsoft. Music in the player belongs to its artists.
+The Windows 7 look is a tribute; Windows, its logo and its icons belong to Microsoft, and this project is not connected to Microsoft. GTA is a trademark of Take-Two; the setup on the desktop is a joke and installs nothing. Music in the player belongs to its artists.

@@ -1,204 +1,123 @@
-import React from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import useDesktopStore from '../../store/useDesktopStore';
-import useWindowStore from '../../store/useWindowStore';
 import useConfigStore from '../../store/useConfigStore';
-import { IconFileText, IconPalette, IconCalculator, IconMusic, IconBomb, IconTerminal2, IconInfoCircle, IconUser } from '@tabler/icons-react';
+import useWindowStore from '../../store/useWindowStore';
+import { APPS, PINNED_START } from '../../data/apps';
+import { PLACES } from '../../data/files';
 import { portfolioData } from '../../data/portfolioData';
+import { launch, openItem } from '../../lib/launch';
+import { shutDown } from '../../lib/power';
+import { Items } from '../shared/Menu';
+
+const FOLDER = '/assets/icons/w7/folder.svg';
+const all = Object.entries(APPS).filter(([, a]) => a.menu);
+const TREE = [
+  ...all.filter(([, a]) => a.menu === 'root').map(([id]) => id).sort((a, b) => APPS[a].title.localeCompare(APPS[b].title)),
+  ...['Accessories', 'Games'].map((name) => ({ name, items: all.filter(([, a]) => a.menu === name).map(([id]) => id).sort((a, b) => APPS[a].title.localeCompare(APPS[b].title)) })),
+];
+// Search looks through programs, control panel pages, projects and every file on the disk
+const INDEX = [
+  ...all.map(([id, a]) => ({ group: 'Programs', name: a.title, icon: a.icon, go: () => launch(id) })),
+  ...[['Personalization', 'personalize', 'wallpaper background theme colour'], ['System', 'system', 'computer specs'], ['Device Manager', 'device-manager', 'hardware drivers'], ['Sound', 'sounds', 'volume audio'], ['Volume Mixer', 'mixer', 'volume'], ['Control Panel', 'control-panel', 'settings'], ['About Windows', 'winver', 'version']].map(([name, app, words]) => ({ group: 'Control Panel', name, words, icon: APPS[app].icon, go: () => launch(app) })),
+  ...portfolioData.projects.map((p) => ({ group: 'Projects', name: p.name, words: `${p.type} ${p.tags.join(' ')}`, icon: p.icon, go: () => openItem({ name: p.name, icon: p.icon, project: p.id }) })),
+  ...Object.entries(PLACES).filter(([id]) => !['projects', 'games', 'libraries'].includes(id)).flatMap(([, place]) => (place.items || []).filter((i) => i.type !== 'File folder' && !(i.app && i.type === 'Application' && !i.egg)).map((i) => ({ group: 'Files', name: i.name, icon: i.icon, go: () => openItem(i) }))),
+].filter((x, i, list) => list.findIndex((y) => y.group === x.group && y.name === x.name) === i);
 
 const StartMenu = () => {
-  const visible = useDesktopStore(state => state.startMenuVisible);
-  const hideStartMenu = useDesktopStore(state => state.hideStartMenu);
-  const openWindow = useWindowStore(state => state.openWindow);
-  
-  const username = portfolioData.personal.name;
+  const username = useConfigStore((s) => s.username);
+  const { closeStart } = useDesktopStore.getState();
+  const [query, setQuery] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const [open, setOpen] = useState(null);
+  const [at, setAt] = useState(0);
+  const [more, setMore] = useState(false);
+  const [hover, setHover] = useState(null);
+  const input = useRef(null);
+  useEffect(() => { input.current?.focus({ preventScroll: true }); }, []);
 
-  const [searchTerm, setSearchTerm] = React.useState('');
-  
-  // Reset search term when menu closes
-  React.useEffect(() => {
-    if (!visible) setSearchTerm('');
-  }, [visible]);
-
-  if (!visible) return null;
-
-  const menuStyle = {
-    position: 'absolute',
-    bottom: 'var(--taskbar-height)',
-    left: 0,
-    width: '380px',
-    height: '450px',
-    zIndex: 'var(--z-start-menu)',
-    background: 'rgba(25, 45, 60, 0.65)',
-    backdropFilter: 'blur(15px)',
-    WebkitBackdropFilter: 'blur(15px)',
-    border: '1px solid rgba(0, 0, 0, 0.5)',
-    borderTop: '1px solid rgba(255, 255, 255, 0.2)',
-    borderLeft: '1px solid rgba(255, 255, 255, 0.2)',
-    borderBottom: 'none',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
-    boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.4), 2px -2px 10px rgba(0,0,0,0.5)',
-    display: 'flex',
-    padding: '6px',
-    color: '#fff'
+  const hits = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return INDEX.filter((x) => x.name.toLowerCase().includes(q) || x.words?.toLowerCase().includes(q))
+      .sort((a, b) => ['Programs', 'Control Panel', 'Projects', 'Files'].indexOf(a.group) - ['Programs', 'Control Panel', 'Projects', 'Files'].indexOf(b.group)).slice(0, 14);
+  }, [query]);
+  const go = (fn) => { closeStart(); fn(); };
+  const keys = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setAt((i) => Math.min(hits.length - 1, i + 1)); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setAt((i) => Math.max(0, i - 1)); }
+    if (e.key === 'Enter') { if (hits[at]) go(hits[at].go); else if (query.trim()) go(() => launch('ie', { url: query })); }
+    if (e.key === 'Escape') { if (query) setQuery(''); else closeStart(); }
   };
-
-  const handleAppClick = (e, appId, title, component) => {
-    e.stopPropagation();
-    hideStartMenu();
-    const sizeMap = {
-      'portfolio': { width: 740, height: 560 },
-      'my-computer': { width: 740, height: 500 },
-      'task-manager': { width: 720, height: 540 },
-      'minesweeper': { width: 340, height: 440 },
-      'calculator': { width: 280, height: 380 },
-      'spicyver': { width: 450, height: 580 }
-    };
-    const size = sizeMap[appId] || { width: 600, height: 450 };
-    openWindow({
-      id: `app-${appId}`,
-      title,
-      component: component || appId,
-      ...size
-    });
-  };
-
-  const apps = [
-    { id: 'portfolio', title: 'About Me', icon: '/assets/icons/notepad.png', fallbackIcon: <IconFileText size={24} color="#3b82f6" /> },
-    { id: 'my-computer', title: 'My Computer', icon: '/assets/icons/computer.png', fallbackIcon: <IconInfoCircle size={24} color="#2c89f0" /> },
-    { id: 'task-manager', title: 'GitHub Activity', icon: '/assets/icons/task-manager.svg', fallbackIcon: <IconCalculator size={24} color="#64748b" /> },
-    { id: 'spicetify', title: 'Spicetify', icon: '/assets/icons/spicetify.png', fallbackIcon: <IconMusic size={24} color="#22c55e" /> },
-    { id: 'minesweeper', title: 'Minesweeper', icon: '/assets/icons/minesweeper.png', fallbackIcon: <IconBomb size={24} color="#ef4444" /> },
-    { id: 'cmd', title: 'Command Prompt', icon: '/assets/icons/cmd.png', fallbackIcon: <IconTerminal2 size={24} color="#333" /> },
-    { id: 'paint', title: 'MS Paint', icon: '/assets/icons/paint.png', fallbackIcon: <IconPalette size={24} color="#f97316" /> },
-    { id: 'device-manager', title: 'Device Manager', icon: '/assets/icons/device-manager.png', fallbackIcon: <IconInfoCircle size={24} color="#64748b" /> }
+  const small = (id, pad = 0) => <button key={id} type="button" className="sitem small" style={{ paddingLeft: 6 + pad }} onClick={() => go(() => launch(id))}><img src={APPS[id].icon} alt="" /><span className="clip">{APPS[id].title}</span></button>;
+  const place = (path) => () => launch('explorer', { path });
+  const right = [
+    [username, place('user'), '/assets/icons/w7/user.svg'], ['Documents', place('documents'), '/assets/icons/w7/documents.svg'], ['Pictures', place('pictures'), '/assets/icons/w7/pictures.svg'], ['Music', place('music'), '/assets/icons/w7/music-folder.svg'], null,
+    ['My Projects', place('projects'), '/assets/icons/w7/folder-open.svg'], ['Games', place('games'), '/assets/icons/chess.png'], ['Computer', place('computer'), '/assets/icons/computer.png'], null,
+    ['Control Panel', () => launch('control-panel'), '/assets/icons/control-panel.png'], ['GitHub', () => window.open(portfolioData.personal.github, '_blank', 'noopener'), '/assets/icons/network.png'], ['LinkedIn', () => window.open(portfolioData.personal.linkedin, '_blank', 'noopener'), '/assets/icons/network.png'],
+    ['Help and Support', () => launch('ie', { url: 'spicy://help' }), '/assets/icons/w7/help.svg'],
   ];
-
-  const filteredApps = apps.filter(app => 
-    app.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    app.id.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const handleSearchKeyDown = (e) => {
-    if (e.key === 'Enter' && filteredApps.length > 0) {
-      handleAppClick(e, filteredApps[0].id, filteredApps[0].title);
-      setSearchTerm('');
-    }
-  };
+  let last = null;
 
   return (
-    <div 
-      style={menuStyle} 
-      onContextMenu={(e) => e.preventDefault()}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      {/* Left pane - Pinned Apps */}
-      <div style={{ 
-        flex: 1, 
-        backgroundColor: '#fff', 
-        border: '1px solid rgba(0,0,0,0.5)', 
-        borderRadius: '3px', 
-        padding: '2px', 
-        display: 'flex', 
-        flexDirection: 'column', 
-        justifyContent: 'space-between',
-        color: '#000'
-      }}>
-        <div style={{ overflowY: 'auto', flex: 1, minHeight: 0 }} className="os-scrollbar">
-          {filteredApps.length === 0 ? (
-            <div style={{ padding: '20px', textAlign: 'center', color: '#666', fontSize: '13px' }}>
-              No programs match your search.
-            </div>
-          ) : (
-            filteredApps.map(app => (
-              <div 
-                key={app.id}
-                onPointerDown={(e) => handleAppClick(e, app.id, app.title)}
-                style={{
-                  padding: '6px 8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  cursor: 'pointer',
-                  borderRadius: '3px',
-                  fontSize: '13px',
-                  fontWeight: 'normal',
-                  margin: '2px'
-                }}
-                onMouseOver={(e) => { e.currentTarget.style.backgroundColor = 'rgba(0, 145, 255, 0.2)'; e.currentTarget.style.boxShadow = 'inset 0 0 0 1px rgba(0, 145, 255, 0.4)'; }}
-                onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.boxShadow = 'none'; }}
-              >
-                <div style={{ width: '28px', height: '28px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                  <img 
-                    src={app.icon || `/assets/icons/${app.id}.png`} 
-                    onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'block'; }} 
-                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                    alt="" 
-                  />
-                  <span style={{ display: 'none' }}>{app.fallbackIcon}</span>
+    <nav className="start" aria-label="Start menu" onPointerDown={(e) => { e.stopPropagation(); if (!e.target.closest('.shut')) setMore(false); }} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+      <div className="start-left">
+        <div className="start-list">
+          {query.trim() ? (
+            hits.length ? hits.map((h, i) => {
+              const head = h.group !== last; last = h.group;
+              return (
+                <div key={`${h.group}${h.name}`}>
+                  {head && <div className="ghead" style={{ margin: '6px 4px 3px', fontSize: 12 }}>{h.group} ({hits.filter((x) => x.group === h.group).length})</div>}
+                  <button type="button" className={`sitem small${i === at ? ' on' : ''}`} onPointerEnter={() => setAt(i)} onClick={() => go(h.go)}><img src={h.icon} alt="" /><span className="clip">{h.name}</span></button>
                 </div>
-                <span>{app.title}</span>
-              </div>
-            ))
+              );
+            }) : <div style={{ padding: '10px 6px', color: '#555' }}>No items match your search.<br /><button type="button" className="linky" style={{ marginTop: 8 }} onClick={() => go(() => launch('ie', { url: query }))}>Search the web for &quot;{query}&quot;</button></div>
+          ) : showAll ? TREE.map((x) => (typeof x === 'string' ? small(x) : (
+            <div key={x.name}>
+              <button type="button" className="sitem small" onClick={() => setOpen(open === x.name ? null : x.name)}><img src={FOLDER} alt="" />{x.name}</button>
+              {open === x.name && x.items.map((id) => small(id, 14))}
+            </div>
+          ))) : PINNED_START.map((id) => (
+            <button key={id} type="button" className="sitem" onClick={() => go(() => launch(id))}><img src={APPS[id].icon} alt="" /><span>{APPS[id].title}</span></button>
+          ))}
+        </div>
+        {!query.trim() && (
+          <div className="start-all">
+            <button type="button" className="sitem small" style={{ minHeight: 25 }} onClick={() => setShowAll(!showAll)}>
+              <span style={{ width: 16, textAlign: 'center' }}>{showAll ? '◂' : '▸'}</span>{showAll ? 'Back' : 'All Programs'}
+            </button>
+          </div>
+        )}
+        <div className="start-search">
+          <div className="search">
+            <input ref={input} value={query} placeholder="Search programs and files" aria-label="Search programs and files" onChange={(e) => { setQuery(e.target.value); setAt(0); }} onKeyDown={keys} />
+            <Magnifier />
+          </div>
+        </div>
+      </div>
+      <div className="start-right" onPointerLeave={() => setHover(null)}>
+        <div className="start-user"><img src={hover || '/assets/my-logo.png'} alt="" style={hover ? { objectFit: 'contain', boxShadow: 'none' } : undefined} /></div>
+        {right.map((r, i) => (r ? <button key={r[0]} type="button" className="slink" onPointerEnter={() => setHover(r[2])} onClick={() => go(r[1])}>{r[0]}</button> : <div key={i} className="slink-sep" />))}
+        <div className="shut">
+          <button type="button" onClick={() => go(() => shutDown('Shutting down...', 'off'))}>Shut down</button>
+          <button type="button" aria-label="More shut down options" onClick={() => setMore(!more)}><svg width="5" height="8"><path d="M0 0l5 4-5 4z" fill="#fff" /></svg></button>
+          {more && (
+            <div className="menu" role="menu">
+              <Items onDone={closeStart} items={[
+                { label: 'Switch user', action: () => useDesktopStore.getState().setPower('locked') },
+                { label: 'Log off', action: () => shutDown('Logging off...', 'logon') },
+                { label: 'Lock', action: () => useDesktopStore.getState().setPower('locked') }, '-',
+                { label: 'Restart', action: () => shutDown('Shutting down...', 'boot') },
+                { label: 'Sleep', action: () => useDesktopStore.getState().setPower('sleep') }, '-',
+                { label: 'Close every window', off: !useWindowStore.getState().windows.length, action: () => useWindowStore.getState().closeAll() },
+              ]} />
+            </div>
           )}
         </div>
-        
-        {/* Search Bar */}
-        <div style={{ padding: '6px', borderTop: '1px solid #d9d9d9', backgroundColor: '#f0f0f0' }}>
-          <div style={{ display: 'flex', alignItems: 'center', backgroundColor: '#fff', border: '1px solid #abadb3', borderRadius: '3px', padding: '2px 6px' }}>
-            <input 
-              type="text" 
-              placeholder="Search programs and files" 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyDown={handleSearchKeyDown}
-              style={{ border: 'none', outline: 'none', width: '100%', fontSize: '12px', fontStyle: searchTerm ? 'normal' : 'italic', color: searchTerm ? '#000' : '#999' }} 
-            />
-          </div>
-        </div>
       </div>
-      
-      {/* Right pane - Folders */}
-      <div style={{ width: '140px', padding: '6px 4px', display: 'flex', flexDirection: 'column', gap: '4px', backgroundColor: 'transparent' }}>
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px', marginTop: '-20px' }}>
-          <div style={{ 
-            width: '56px', height: '56px', 
-            borderRadius: '5px', 
-            border: '2px solid rgba(255,255,255,0.8)', 
-            boxShadow: '0 2px 5px rgba(0,0,0,0.5)',
-            backgroundColor: '#003366',
-            display: 'flex', justifyContent: 'center', alignItems: 'center',
-            overflow: 'hidden',
-            zIndex: 10
-          }}>
-            <img src="/assets/my-logo.png" style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-          <span style={{ display: 'none', color: '#fff', fontSize: 28 }}>SF</span>
-          </div>
-        </div>
-        <div style={{ fontWeight: 'bold', fontSize: '13px', padding: '4px 8px', color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,0.8)', marginBottom: '8px', textAlign: 'center' }}>
-          {username}
-        </div>
-        
-        <div style={{ fontSize: '13px', cursor: 'pointer', padding: '6px 8px', color: '#fff', fontWeight: '500', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }} onPointerDown={() => window.open(portfolioData.personal.github, '_blank')} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.2)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>GitHub</div>
-        <div style={{ fontSize: '13px', cursor: 'pointer', padding: '6px 8px', color: '#fff', fontWeight: '500', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }} onPointerDown={() => window.open(portfolioData.personal.linkedin, '_blank')} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.2)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>LinkedIn</div>
-        <div style={{ fontSize: '13px', cursor: 'pointer', padding: '6px 8px', color: '#fff', fontWeight: '500', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }} onPointerDown={() => window.location.href = `mailto:${portfolioData.personal.email}`} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.2)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>Email</div>
-        
-        <div style={{ borderTop: '1px solid rgba(0,0,0,0.3)', margin: '4px 6px', borderBottom: '1px solid rgba(255,255,255,0.2)' }}></div>
-        
-        <div style={{ fontSize: '13px', cursor: 'pointer', padding: '6px 8px', color: '#fff', fontWeight: '500', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }} onPointerDown={(e) => handleAppClick(e, 'my-computer', 'My Computer')} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.2)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>My Computer</div>
-        <div style={{ fontSize: '13px', cursor: 'pointer', padding: '6px 8px', color: '#fff', fontWeight: '500', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }} onPointerDown={(e) => handleAppClick(e, 'spicyver', 'System Info')} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.2)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>System Info</div>
-        <div style={{ fontSize: '13px', cursor: 'pointer', padding: '6px 8px', color: '#fff', fontWeight: '500', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }} onPointerDown={(e) => handleAppClick(e, 'display-properties', 'Control Panel')} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.2)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>Control Panel</div>
-
-        <div style={{ borderTop: '1px solid rgba(0,0,0,0.3)', margin: '4px 6px', borderBottom: '1px solid rgba(255,255,255,0.2)' }}></div>
-        
-        <div style={{ fontSize: '13px', cursor: 'pointer', padding: '6px 8px', color: '#fff', fontWeight: '500', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }} onPointerDown={(e) => {
-          e.stopPropagation();
-          hideStartMenu();
-          window.open(portfolioData.projects.find(p => p.id === 'wastopia').link, '_blank', 'noopener,noreferrer');
-        }} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.2)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>View Wastopia ↗</div>
-      </div>
-    </div>
+    </nav>
   );
 };
 
+export const Magnifier = () => <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#4a7ebb" strokeWidth="1.700"><circle cx="8" cy="5" r="3.700" /><path d="M5.300 7.700L1 12" strokeLinecap="round" /></svg>;
 export default StartMenu;

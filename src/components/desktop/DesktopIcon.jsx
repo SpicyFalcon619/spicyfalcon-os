@@ -1,136 +1,65 @@
-import React, { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useDesktopStore from '../../store/useDesktopStore';
-import useWindowStore from '../../store/useWindowStore';
-import { IconDeviceDesktop, IconTrash, IconFolder, IconBrowser, IconPalette } from '@tabler/icons-react';
+import { openItem } from '../../lib/launch';
 
-const getIconComponent = (id) => {
-  switch(id) {
-    case 'computer': return <IconDeviceDesktop size={40} stroke={1.5} color="#fff" fill="#2c89f0" />;
-    case 'recycle-bin': return <IconTrash size={40} stroke={1.5} color="#fff" fill="#888" />;
-    case 'explorer': return <IconFolder size={40} stroke={1.5} color="#fff" fill="#fcd34d" />;
-    case 'ie': return <IconBrowser size={40} stroke={1.5} color="#fff" fill="#38bdf8" />;
-    case 'paint': return <IconPalette size={40} stroke={1.5} color="#fff" fill="#fb923c" />;
-    case 'task-manager': return <IconDeviceDesktop size={40} stroke={1.5} color="#fff" fill="#10b981" />;
-    case 'device-manager': return <IconDeviceDesktop size={40} stroke={1.5} color="#fff" fill="#6366f1" />;
-    case 'photo-viewer': return <IconPalette size={40} stroke={1.5} color="#fff" fill="#ec4899" />;
-    default: return <IconFolder size={40} stroke={1.5} color="#fff" fill="#fcd34d" />;
-  }
-};
+const DesktopIcon = ({ item, x, y, size, onMenu }) => {
+  const on = useDesktopStore((s) => s.selected.includes(item.id));
+  const renaming = useDesktopStore((s) => s.renaming === item.id);
+  const { select, setSpot, setRenaming, rename, dismiss, throwAway } = useDesktopStore.getState();
+  const [ghost, setGhost] = useState(null);
+  const drag = useRef(null);
+  const field = useRef(null);
+  useEffect(() => { if (renaming) { const n = field.current; n.focus(); const dot = item.name.lastIndexOf('.'); n.setSelectionRange(0, dot > 0 ? dot : item.name.length); } }, [renaming, item.name]);
 
-const DesktopIcon = ({ iconData }) => {
-  const { id, title, x, y } = iconData;
-  // For recycle-bin: use iconFull when it has items (isEmpty=false), icon when empty
-  const iconSrc = (iconData.iconFull && iconData.isEmpty === false)
-    ? iconData.iconFull
-    : (iconData.icon || `/assets/icons/${id}.png`);
-  const [imgError, setImgError] = React.useState(false);
-  const isSelected = useDesktopStore(state => state.selectedIconIds.includes(id));
-  const selectIcon = useDesktopStore(state => state.selectIcon);
-  const updateIconPosition = useDesktopStore(state => state.updateIconPosition);
-  const openWindow = useWindowStore(state => state.openWindow);
-  
-  const iconRef = useRef(null);
-  const dragRef = useRef({ isDragging: false, startX: 0, startY: 0, initialX: 0, initialY: 0 });
-
-  const handlePointerDown = (e) => {
-    e.stopPropagation(); 
-    selectIcon(id, e.ctrlKey || e.shiftKey);
-    
-    if (e.button !== 0) return;
-
-    dragRef.current = {
-      isDragging: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      initialX: x,
-      initialY: y,
-    };
-    e.target.setPointerCapture(e.pointerId);
-  };
-
-  const handlePointerMove = (e) => {
-    if (!dragRef.current.isDragging) return;
-    
-    const deltaX = e.clientX - dragRef.current.startX;
-    const deltaY = e.clientY - dragRef.current.startY;
-    
-    updateIconPosition(id, dragRef.current.initialX + deltaX, dragRef.current.initialY + deltaY);
-  };
-
-  const handlePointerUp = (e) => {
-    if (!dragRef.current.isDragging) return;
-    dragRef.current.isDragging = false;
-    e.target.releasePointerCapture(e.pointerId);
-  };
-
-  const handleDoubleClick = (e) => {
+  const down = (e) => {
     e.stopPropagation();
-    if (iconData.component === 'external-link') {
-      window.open(iconData.appData.url, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    openWindow({
-      id: `app-${id}`,
-      title: title,
-      component: iconData.component || id,
-      width: 800,
-      height: 600,
-      appData: iconData.appData || null
-    });
+    dismiss();
+    if (renaming) return;
+    const { selected } = useDesktopStore.getState();
+    if (e.ctrlKey) select(on ? selected.filter((s) => s !== item.id) : [...selected, item.id]);
+    else if (!on) select([item.id]);
+    if (e.button !== 0) return;
+    drag.current = { sx: e.clientX, sy: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
-
-  const containerStyle = {
-    position: 'absolute',
-    left: x,
-    top: y,
-    width: '74px',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    padding: '4px',
-    cursor: 'default',
-    zIndex: 'var(--z-desktop-icons)',
-    backgroundColor: isSelected ? 'rgba(0, 88, 214, 0.3)' : 'transparent',
-    border: isSelected ? '1px dotted rgba(255, 255, 255, 0.5)' : '1px solid transparent',
-    borderRadius: '4px',
-    boxShadow: isSelected ? '0 0 4px rgba(0,0,0,0.2)' : 'none',
+  const move = (e) => {
+    if (!drag.current) return;
+    const dx = e.clientX - drag.current.sx;
+    const dy = e.clientY - drag.current.sy;
+    if (ghost || Math.hypot(dx, dy) > 5) setGhost({ dx, dy });
   };
-
+  const up = (e) => {
+    drag.current = null;
+    if (!ghost) return;
+    setGhost(null);
+    e.currentTarget.style.pointerEvents = 'none';
+    const under = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-icon]');
+    e.currentTarget.style.pointerEvents = '';
+    if (under?.dataset.icon === 'recycle-bin' && item.id !== 'recycle-bin') { throwAway([item.id]); return; }
+    // Icons settle on the same invisible grid Windows uses
+    const cx = Math.max(0, Math.round((x + ghost.dx) / 76));
+    const cy = Math.max(0, Math.round((y + ghost.dy) / 96));
+    setSpot(item.id, Math.min(cx * 76, window.innerWidth - 78) + 2, Math.min(cy * 96, window.innerHeight - 140) + 4);
+  };
   return (
-    <div 
-      ref={iconRef}
-      data-desktop-icon="true"
-      className="desktop-icon-container"
-      style={containerStyle}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onDoubleClick={handleDoubleClick}
+    <div
+      className={`icon desktop-icon-container${on ? ' on' : ''}`} data-icon={item.id} tabIndex={0} role="button" aria-label={item.name}
+      style={{ left: x + (ghost?.dx || 0), top: y + (ghost?.dy || 0), opacity: ghost ? 0.65 : 1, zIndex: ghost ? 50 : undefined }}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; setGhost(null); }}
+      onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) select([item.id]); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' && !renaming) openItem(item); }}
+      onDoubleClick={() => openItem(item)} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); onMenu(e, item); }}
     >
-      <div style={{ marginBottom: '4px', filter: 'drop-shadow(2px 4px 6px rgba(0,0,0,0.5))', pointerEvents: 'none', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '40px', height: '40px' }}>
-        {!imgError ? (
-          <img 
-            src={iconSrc} 
-            onError={() => setImgError(true)} 
-            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-            alt="" 
-          />
-        ) : getIconComponent(id)}
-      </div>
-      <div style={{
-        color: 'white',
-        fontSize: '12px',
-        textAlign: 'center',
-        textShadow: '0 1px 2px black, 0 1px 4px black',
-        lineHeight: '1.2',
-        backgroundColor: 'transparent',
-        padding: '2px 4px',
-        pointerEvents: 'none'
-      }}>
-        {title}
-      </div>
+      <img src={item.icon} alt="" width={size} height={size} />
+      {item.shortcut && <svg className="arrow" style={{ top: size - 8 }} viewBox="0 0 12 12"><path d="M3 10q-.5-5 4-5.500V2l3.500 3.700L7 9V6.700Q4.500 6.700 3 10z" fill="#2a6bc4" /></svg>}
+      {renaming ? (
+        <input
+          ref={field} defaultValue={item.name} aria-label="New name" className="text"
+          onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
+          onBlur={(e) => rename(item.id, e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') rename(item.id, e.target.value); if (e.key === 'Escape') setRenaming(null); }}
+        />
+      ) : <span>{item.name}</span>}
     </div>
   );
 };
-
 export default DesktopIcon;

@@ -1,364 +1,168 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
 import useDesktopStore from '../../store/useDesktopStore';
-import { CalendarPopup, VolumePopup, BatteryIcon } from './SystemTrayPopups';
+import { APPS, PINNED_TASKBAR, iconOf } from '../../data/apps';
+import { portfolioData } from '../../data/portfolioData';
+import { launch } from '../../lib/launch';
+import { Items } from '../shared/Menu';
+import Thumb from './Thumb';
+import Tray from './Tray';
 
-// Map component names to icon paths
-const ICON_MAP = {
-  'portfolio': '/assets/icons/notepad.png',
-  'notepad': '/assets/icons/notepad.png',
-  'my-computer': '/assets/icons/computer.png',
-  'task-manager': '/assets/icons/task-manager.svg',
-  'spicetify': '/assets/icons/spicetify.png',
-  'minesweeper': '/assets/icons/minesweeper.png',
-  'cmd': '/assets/icons/cmd.png',
-  'paint': '/assets/icons/paint.png',
-  'device-manager': '/assets/icons/device-manager.png',
-  'soundboard': '/assets/icons/volume.png',
-  'ie': '/assets/icons/ie.png',
-  'spicyver': '/assets/icons/winver.png',
-  'calculator': '/assets/icons/calculator.png',
-  'photo-viewer': '/assets/icons/photo-viewer.png',
-  'explorer': '/assets/icons/explorer.png',
-  'recycle-bin': '/assets/icons/recycle-bin.png',
-  'control-panel': '/assets/icons/control-panel.png',
+const web = (url) => () => window.open(url, '_blank', 'noopener,noreferrer');
+// What each program offers when its button is right-clicked
+const JUMPS = {
+  ie: ['Frequent', () => [
+    ['Classic portfolio', web('https://spicyfalcon619.github.io')], ['Nestly', web('https://nestly-core.vercel.app')], ['Otium', web('https://otium-library.vercel.app')],
+    ['The retro web', () => launch('ie', { url: 'spicy://home' })],
+  ]],
+  explorer: ['Frequent', () => ['projects', 'documents', 'downloads', 'recycle'].map((p) => [{ projects: 'My Projects', documents: 'Documents', downloads: 'Downloads', recycle: 'Recycle Bin' }[p], () => launch('explorer', { path: p })])],
+  portfolio: ['Sections', () => ['about', 'projects', 'skills', 'education'].map((s) => [s[0].toUpperCase() + s.slice(1), () => launch('portfolio', { section: s })])],
+  'media-player': ['Tracks', () => ['Not Kalimba', 'Monsoon on a Tin Roof', 'Startup, Extended', 'Boss Level (8-bit)'].map((t, i) => [t, () => launch('media-player', { track: i })])],
+  spicetify: ['Tasks', () => [['Open the playlist in Spotify', web('https://open.spotify.com/playlist/0ySxXCcrWyvr4ZLiPDR5JD')]]],
+  pdf: ['Links', () => [['GitHub', web(portfolioData.personal.github)], ['LinkedIn', web(portfolioData.personal.linkedin)]]],
 };
 
-const getIconForWindow = (win) => {
-  // Check explicit icon first
-  if (win.icon) return win.icon;
-  // Try component name
-  if (win.component && ICON_MAP[win.component]) return ICON_MAP[win.component];
-  // Try parsing from id
-  const idParts = win.id.replace('app-', '');
-  if (ICON_MAP[idParts]) return ICON_MAP[idParts];
-  // Fallback
-  return '/assets/icons/notepad.png';
-};
+const Task = ({ app, wins, panel, setPanel }) => {
+  const def = APPS[app];
+  const { activeWindowId, focusWindow, minimizeWindow, restoreWindow, closeWindow, setPeek } = useWindowStore.getState();
+  const active = useWindowStore((s) => wins.some((w) => w.id === s.activeWindowId));
+  const ref = useRef(null);
+  const timer = useRef(null);
+  const icon = wins.length === 1 && ['project', 'gta'].includes(app) ? iconOf(wins[0]) : def.icon;
 
-const Clock = () => {
-  const [time, setTime] = useState(new Date());
-  useEffect(() => {
-    const t = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <div style={{ lineHeight: '1.25', textAlign: 'center' }}>
-      <div style={{ fontSize: '12px', fontWeight: '600' }}>
-        {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-      </div>
-      <div style={{ fontSize: '11px' }}>
-        {time.toLocaleDateString([], { month: '2-digit', day: '2-digit', year: 'numeric' })}
-      </div>
-    </div>
-  );
-};
-
-const Taskbar = () => {
-  const [taskbarMenu, setTaskbarMenu] = useState({ visible: false, x: 0, winId: null });
-  const [hoveredId, setHoveredId] = useState(null);
-  const windows = useWindowStore(s => s.windows);
-  const activeWindowId = useWindowStore(s => s.activeWindowId);
-  const focusWindow = useWindowStore(s => s.focusWindow);
-  const restoreWindow = useWindowStore(s => s.restoreWindow);
-  const minimizeWindow = useWindowStore(s => s.minimizeWindow);
-  const closeWindow = useWindowStore(s => s.closeWindow);
-
-  const toggleStartMenu = useDesktopStore(s => s.toggleStartMenu);
-  const systemTrayPopup = useDesktopStore(s => s.systemTrayPopup);
-  const setSystemTrayPopup = useDesktopStore(s => s.setSystemTrayPopup);
-
-  const handleTaskbarItemClick = (win) => {
-    if (win.isMinimized) {
-      restoreWindow(win.id);
-    } else if (activeWindowId === win.id) {
-      minimizeWindow(win.id);
-    } else {
-      focusWindow(win.id);
-    }
+  const spot = (width) => {
+    const r = ref.current.getBoundingClientRect();
+    return Math.max(4, Math.min(window.innerWidth - width - 4, r.left + r.width / 2 - width / 2));
   };
-
-  const handleContextMenu = (e, winId) => {
+  const click = () => {
+    clearTimeout(timer.current);
+    if (!wins.length) { setPanel(null); launch(app); return; }
+    if (wins.length > 1) { setPanel({ app, kind: 'thumbs', left: spot(188 * wins.length + 14) }); return; }
+    const [w] = wins;
+    setPanel(null);
+    if (w.isMinimized) restoreWindow(w.id);
+    else if (activeWindowId === w.id || useWindowStore.getState().activeWindowId === w.id) minimizeWindow(w.id);
+    else focusWindow(w.id);
+  };
+  const enter = () => {
+    clearTimeout(timer.current);
+    if (!wins.length) { if (panel) setPanel(null); return; }
+    timer.current = setTimeout(() => setPanel((p) => (p?.kind === 'jump' ? p : { app, kind: 'thumbs', left: spot(188 * wins.length + 14) })), panel?.kind === 'thumbs' ? 60 : 420);
+  };
+  const jump = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setTaskbarMenu({ visible: true, x: e.clientX, winId });
-    setSystemTrayPopup(null);
+    clearTimeout(timer.current);
+    setPeek(null);
+    useDesktopStore.getState().dismiss();
+    setPanel({ app, kind: 'jump', left: spot(236) });
   };
-
-  const dismissAll = () => {
-    setTaskbarMenu({ ...taskbarMenu, visible: false });
-    setSystemTrayPopup(null);
-  };
+  const [head, list] = JUMPS[app] || [];
 
   return (
     <>
-      {/* ── TASKBAR ── */}
-      <div
-        style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: 'var(--taskbar-height, 48px)',
-          zIndex: 'var(--z-taskbar, 9000)',
-          /* Win7 Aero glass — darker, more saturated */
-          background: 'linear-gradient(180deg, rgba(55,110,155,0.80) 0%, rgba(30,75,120,0.90) 40%, rgba(18,55,95,0.95) 41%, rgba(10,40,75,0.97) 100%)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          borderTop: '1px solid rgba(255,255,255,0.30)',
-          boxShadow: '0 -1px 0 rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.18)',
-          display: 'flex',
-          alignItems: 'center',
-          padding: '0',
-          gap: 0,
-          userSelect: 'none',
-        }}
-        onPointerDown={dismissAll}
-        onContextMenu={(e) => e.preventDefault()}
+      <button
+        ref={ref} type="button" aria-label={wins[0]?.title || def.title} title={wins.length ? undefined : def.title}
+        className={`task${wins.length ? ' open' : ''}${active ? ' active' : ''}${wins.length > 1 ? ' many' : ''}${wins.some((w) => w.flash) ? ' flash' : ''}`}
+        style={{ '--hue': def.hue || '150 200 255' }}
+        onPointerDown={(e) => e.stopPropagation()} onClick={click} onContextMenu={jump} onPointerEnter={enter} onPointerLeave={() => clearTimeout(timer.current)}
+        onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`); }}
       >
-        {/* ── START BUTTON ── */}
-        <button
-          id="start-button"
-          onPointerDown={(e) => { e.stopPropagation(); toggleStartMenu(); }}
-          style={{
-            width: 54,
-            height: '100%',
-            border: 'none',
-            background: 'none',
-            padding: 0,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            outline: 'none',
-          }}
-        >
-          <img
-            src="/assets/start.png"
-            alt="Start"
-            style={{ width: 44, height: 44, objectFit: 'contain', pointerEvents: 'none' }}
-          />
-        </button>
-
-        {/* ── WINDOW ICON BUTTONS (Superbar style — icons only) ── */}
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', height: '100%', gap: '1px', padding: '3px 2px', overflowX: 'hidden' }}>
-          {windows.map(win => {
-            const isActive = activeWindowId === win.id && !win.isMinimized;
-            const isHovered = hoveredId === win.id;
-            const iconSrc = getIconForWindow(win);
-
-            // Background styling based on state
-            let bgStyle, boxShadowStyle;
-            if (isActive) {
-              bgStyle = 'linear-gradient(180deg, rgba(130,185,235,0.55) 0%, rgba(90,150,210,0.60) 40%, rgba(55,115,180,0.65) 41%, rgba(40,90,150,0.70) 100%)';
-              boxShadowStyle = 'inset 0 0 0 1px rgba(255,255,255,0.35), inset 0 1px 0 rgba(255,255,255,0.4), 0 0 4px rgba(100,170,240,0.3)';
-            } else if (isHovered) {
-              bgStyle = 'linear-gradient(180deg, rgba(120,175,225,0.45) 0%, rgba(80,140,200,0.50) 40%, rgba(50,110,175,0.55) 41%, rgba(35,85,145,0.60) 100%)';
-              boxShadowStyle = 'inset 0 0 0 1px rgba(255,255,255,0.25), inset 0 1px 0 rgba(255,255,255,0.3)';
-            } else {
-              bgStyle = 'linear-gradient(180deg, rgba(80,130,180,0.20) 0%, rgba(50,100,155,0.25) 100%)';
-              boxShadowStyle = 'inset 0 0 0 1px rgba(255,255,255,0.08)';
-            }
-
-            return (
-              <button
-                key={win.id}
-                onPointerDown={(e) => { if (e.button !== 0) return; e.stopPropagation(); handleTaskbarItemClick(win); }}
-                onContextMenu={(e) => handleContextMenu(e, win.id)}
-                onMouseEnter={() => setHoveredId(win.id)}
-                onMouseLeave={() => setHoveredId(null)}
-                title={win.title}
-                style={{
-                  width: 42,
-                  height: 40,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: 'none',
-                  borderRadius: '3px',
-                  cursor: 'pointer',
-                  outline: 'none',
-                  background: bgStyle,
-                  boxShadow: boxShadowStyle,
-                  transition: 'background 0.15s, box-shadow 0.15s',
-                  flexShrink: 0,
-                  position: 'relative',
-                  padding: 0,
-                }}
-              >
-                <img
-                  src={iconSrc}
-                  alt=""
-                  style={{ width: 24, height: 24, objectFit: 'contain', pointerEvents: 'none', filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.4))' }}
-                  onError={(e) => { e.target.style.display = 'none'; }}
-                />
-                {/* Active indicator line at the bottom */}
-                {isActive && (
-                  <div style={{
-                    position: 'absolute',
-                    bottom: 1,
-                    left: '20%',
-                    right: '20%',
-                    height: 2,
-                    borderRadius: 1,
-                    background: 'rgba(180,220,255,0.9)',
-                    boxShadow: '0 0 4px rgba(120,180,255,0.8)',
-                  }} />
-                )}
-                {/* Running but not active — small dot indicator */}
-                {!isActive && (
-                  <div style={{
-                    position: 'absolute',
-                    bottom: 2,
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    width: 4,
-                    height: 4,
-                    borderRadius: '50%',
-                    background: 'rgba(180,220,255,0.6)',
-                    boxShadow: '0 0 2px rgba(120,180,255,0.5)',
-                  }} />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* ── SYSTEM TRAY ── */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            height: '100%',
-            borderLeft: '1px solid rgba(255,255,255,0.12)',
-            gap: 0,
-            flexShrink: 0,
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          {/* Tray notification area arrow */}
-          <div style={{ 
-            padding: '0 4px', 
-            cursor: 'pointer', 
-            display: 'flex', 
-            alignItems: 'center',
-            color: 'rgba(255,255,255,0.6)',
-            fontSize: '10px',
-          }}>
-            ▲
-          </div>
-
-          {/* Network / battery / volume icons */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', color: '#fff', fontSize: '11px', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}>
-            <BatteryIcon />
+        <img src={icon} alt="" />
+      </button>
+      {panel?.app === app && panel.kind === 'thumbs' && wins.length > 0 && (
+        <div className="thumbs" style={{ left: panel.left }} onPointerDown={(e) => e.stopPropagation()}>
+          {wins.map((w) => (
             <div
-              style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-              onPointerDown={(e) => { e.stopPropagation(); setSystemTrayPopup(systemTrayPopup === 'volume' ? null : 'volume'); }}
+              key={w.id} className="thumb" onPointerEnter={() => setPeek(w.id)} onPointerLeave={() => setPeek(null)}
+              onClick={() => { setPeek(null); setPanel(null); if (w.isMinimized) restoreWindow(w.id); else focusWindow(w.id); }}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.5))' }}>
-                <path d="M2 6h2.5L8 3v10L4.5 10H2a1 1 0 01-1-1V7a1 1 0 011-1z" fill="white" />
-                <path d="M10 5.5c.8.8 1.2 1.8 1.2 2.5s-.4 1.7-1.2 2.5" stroke="white" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-                <path d="M12 3.5c1.3 1.3 2 3 2 4.5s-.7 3.2-2 4.5" stroke="white" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-              </svg>
+              <div className="thumb-title"><img src={iconOf(w)} alt="" /><span className="clip">{w.title}</span></div>
+              <Thumb id={w.id} />
+              <button type="button" className="thumb-x" aria-label={`Close ${w.title}`} onClick={(e) => { e.stopPropagation(); setPeek(null); closeWindow(w.id); if (wins.length === 1) setPanel(null); }}>
+                <svg width="9" height="9"><path d="M1 1l7 7M8 1L1 8" stroke="#fff" strokeWidth="1.800" /></svg>
+              </button>
             </div>
-          </div>
-
-          {/* Popups rendered via portals on the fixed layer */}
-          {systemTrayPopup === 'volume'   && <VolumePopup />}
-          {systemTrayPopup === 'calendar' && <CalendarPopup />}
-
-          {/* Clock — clicking opens calendar */}
-          <div
-            onPointerDown={(e) => { e.stopPropagation(); setSystemTrayPopup(systemTrayPopup === 'calendar' ? null : 'calendar'); }}
-            style={{
-              cursor: 'pointer',
-              padding: '0 10px',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#fff',
-              textShadow: '0 1px 2px rgba(0,0,0,0.9)',
-              fontSize: '12px',
-              fontFamily: '"Segoe UI", Tahoma, sans-serif',
-              borderLeft: '1px solid rgba(255,255,255,0.08)',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-          >
-            <Clock />
-          </div>
-
-          {/* Show Desktop sliver */}
-          <div
-            title="Show Desktop"
-            style={{
-              width: 12,
-              height: '100%',
-              borderLeft: '1px solid rgba(170,200,230,0.25)',
-              background: 'rgba(255,255,255,0.04)',
-              cursor: 'pointer',
-              flexShrink: 0,
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.15)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              // Minimize all windows
-              windows.forEach(w => { if (!w.isMinimized) minimizeWindow(w.id); });
-            }}
-          />
+          ))}
         </div>
-      </div>
-
-      {/* ── WINDOW CONTEXT MENU ── */}
-      {taskbarMenu.visible && (
-        <div
-          style={{
-            position: 'fixed',
-            left: taskbarMenu.x,
-            bottom: 50,
-            width: 160,
-            backgroundColor: '#f0f0f0',
-            border: '1px solid #999',
-            boxShadow: '2px 2px 6px rgba(0,0,0,0.3)',
-            zIndex: 99999,
-            fontFamily: '"Segoe UI", Tahoma, sans-serif',
-            fontSize: '12px',
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          {[
-            { label: 'Restore', action: () => restoreWindow(taskbarMenu.winId) },
-            { label: 'Minimize', action: () => minimizeWindow(taskbarMenu.winId) },
-            { label: 'Maximize', action: () => restoreWindow(taskbarMenu.winId) },
-            null, // separator
-            { label: 'Close window', action: () => closeWindow(taskbarMenu.winId), bold: true },
-          ].map((item, i) =>
-            item === null ? (
-              <div key={i} style={{ height: 1, backgroundColor: '#c0c0c0', margin: '3px 0' }} />
-            ) : (
-              <div
-                key={item.label}
-                onClick={() => { item.action(); setTaskbarMenu({ ...taskbarMenu, visible: false }); }}
-                style={{
-                  padding: '6px 14px',
-                  cursor: 'pointer',
-                  fontWeight: item.bold ? 'bold' : 'normal',
-                  color: '#000',
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#3399ff'; e.currentTarget.style.color = '#fff'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#000'; }}
-              >
-                {item.label}
-              </div>
-            )
+      )}
+      {panel?.app === app && panel.kind === 'jump' && (
+        <div className="jump" style={{ left: panel.left }} onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
+          {list && (
+            <div className="jump-list">
+              <h3>{head}</h3>
+              <Items items={list().map(([label, action]) => ({ label, action, icon: def.icon }))} onDone={() => setPanel(null)} />
+            </div>
           )}
+          <div className="jump-foot">
+            <Items
+              onDone={() => setPanel(null)}
+              items={[{ label: def.title, icon: def.icon, action: () => launch(app) },
+                wins.length > 0 && { label: wins.length > 1 ? 'Close all windows' : 'Close window', icon: '/assets/icons/w7/close.svg', action: () => wins.forEach((w) => closeWindow(w.id)) }]}
+            />
+          </div>
         </div>
       )}
     </>
   );
 };
 
+const Taskbar = () => {
+  const windows = useWindowStore((s) => s.windows);
+  const start = useDesktopStore((s) => s.start);
+  const { toggleStart, openMenu, dismiss } = useDesktopStore.getState();
+  const { setPeek, toggleDesktop, arrange, setFlip3d } = useWindowStore.getState();
+  const [panel, setPanel] = useState(null); // one preview or jump list at a time
+  const bar = useRef(null);
+  const leave = useRef(null);
+
+  useEffect(() => {
+    const away = (e) => { if (!bar.current?.contains(e.target)) { setPanel(null); setPeek(null); } };
+    window.addEventListener('pointerdown', away, true);
+    return () => window.removeEventListener('pointerdown', away, true);
+  }, [setPeek]);
+
+  const groups = useMemo(() => {
+    const open = windows.filter((w) => !w.closing && w.app !== 'dialog' && APPS[w.app]);
+    const order = [...PINNED_TASKBAR, ...open.map((w) => w.app)];
+    return [...new Set(order)].map((app) => [app, open.filter((w) => w.app === app)]);
+  }, [windows]);
+
+  const menu = (e) => {
+    e.preventDefault();
+    setPanel(null);
+    const any = windows.some((w) => !w.isMinimized);
+    openMenu({ x: e.clientX, y: e.clientY, up: true, items: [
+      { label: 'Cascade windows', off: !any, action: () => arrange('cascade') },
+      { label: 'Show windows stacked', off: !any, action: () => arrange('stacked') },
+      { label: 'Show windows side by side', off: !any, action: () => arrange('side') },
+      { label: 'Show the desktop', action: toggleDesktop },
+      { label: 'Switch between windows', off: !windows.length, action: () => setFlip3d(true) }, '-',
+      { label: 'Start Task Manager', action: () => launch('task-manager') }, '-',
+      { label: 'Properties', action: () => launch('personalize') },
+    ] });
+  };
+
+  return (
+    <footer
+      ref={bar} className="taskbar" aria-label="Taskbar"
+      onPointerDown={(e) => { if (e.target === e.currentTarget || e.target.classList.contains('tasks')) { dismiss(); setPanel(null); } e.stopPropagation(); }}
+      onContextMenu={menu}
+      onPointerEnter={() => clearTimeout(leave.current)}
+      onPointerLeave={() => { leave.current = setTimeout(() => { setPanel((p) => (p?.kind === 'jump' ? p : null)); setPeek(null); }, 260); }}
+    >
+      <button type="button" className={`orb${start ? ' on' : ''}`} aria-label="Start" title={start ? undefined : 'Start'} onPointerDown={(e) => e.stopPropagation()} onClick={() => { setPanel(null); toggleStart(); }}>
+        <img src="/assets/start.png" alt="" />
+      </button>
+      <div className="tasks">
+        {groups.map(([app, wins]) => <Task key={app} app={app} wins={wins} panel={panel} setPanel={setPanel} />)}
+      </div>
+      <Tray />
+      <button
+        type="button" className="peek-strip" aria-label="Show desktop" title="Show desktop"
+        onPointerEnter={() => setPeek('desktop')} onPointerLeave={() => setPeek(null)} onClick={toggleDesktop}
+      />
+    </footer>
+  );
+};
 export default Taskbar;

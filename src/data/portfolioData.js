@@ -108,7 +108,7 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       description: 'An interactive fan guide to an analog-horror series: tape explorer, case files, threaded discussion with votes and moderation, accounts, and a full admin CMS. One async database interface runs on local SQLite or hosted Turso, with unit and Playwright end-to-end tests.',
       tags: ['Next.js', 'TypeScript', 'SQLite', 'Turso', 'Playwright'],
       link: 'https://mandela-catalogue.vercel.app',
-      icon: '/assets/icons/photo-viewer.png'
+      icon: '/assets/icons/w7/tape.svg'
     },
     {
       id: 'wastopia',
@@ -142,8 +142,8 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       id: 'spicyfalcon-os',
       name: 'spicyfalcon-os',
       type: 'OS Simulation',
-      description: 'This site: a browser desktop with windows, a taskbar, a start menu and working apps (Paint, Minesweeper, a calculator, a command prompt and a music player), acting as an interactive portfolio.',
-      tags: ['React', 'Zustand', 'Framer Motion', 'Vite'],
+      description: 'This site: a Windows 7 desktop rebuilt in the browser, with Aero glass, Snap, Shake and Flip 3D, working programs (Explorer, Paint, Solitaire, Minesweeper, a media player, a command prompt), a small web of its own from about 2010, and 25 hidden things.',
+      tags: ['React', 'Zustand', 'Web Audio', 'Vite'],
       link: 'https://spicyfalcon-os.vercel.app',
       icon: '/assets/icons/computer.png'
     },
