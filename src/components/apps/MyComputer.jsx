@@ -7,7 +7,7 @@ const SECTIONS = [
     label: 'Portfolio Drives',
     items: [
       { id: 'drive-c', icon: '/assets/icons/drive-windows.png', label: 'SpicyFalcon OS (C:)', sub: 'System Drive', action: 'system-properties', actionData: {} },
-      { id: 'drive-p', icon: '/assets/icons/explorer.png',  label: 'Projects (P:)', sub: '6 items', action: 'portfolio', actionData: { section: 'projects' } },
+      { id: 'drive-p', icon: '/assets/icons/explorer.png',  label: 'Projects (P:)', sub: `${portfolioData.projects.length} items`, action: 'portfolio', actionData: { section: 'projects' } },
       { id: 'drive-g', icon: '/assets/icons/ie.png',         label: 'GitHub (G:)', sub: 'Network Location', action: 'task-manager', actionData: {} }
     ]
   },
@@ -18,7 +18,7 @@ const SECTIONS = [
       { id: 'folder-about', icon: '/assets/icons/notepad.png',   label: 'About Me',  sub: 'Bio & Background', action: 'portfolio', actionData: { section: 'about' } },
       { id: 'folder-skills', icon: '/assets/icons/control-panel.png', label: 'Skills', sub: 'Languages & Tools', action: 'portfolio', actionData: { section: 'skills' } },
       { id: 'folder-edu',   icon: '/assets/icons/education.png',    label: 'Education', sub: '2 Institutes', action: 'portfolio', actionData: { section: 'education' } },
-      { id: 'folder-waste', icon: '/assets/icons/ie.png',         label: 'Wastopia',  sub: 'Blockchain Project', action: 'external-link', actionData: { url: 'https://project-wastopia.vercel.app' } }
+      { id: 'folder-waste', icon: '/assets/icons/ie.png',         label: 'Wastopia',  sub: 'Blockchain Concept', action: 'external-link', actionData: { url: 'https://project-wastopia.vercel.app' } }
     ]
   }
 ];

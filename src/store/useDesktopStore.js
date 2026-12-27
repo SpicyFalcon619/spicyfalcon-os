@@ -7,6 +7,7 @@ const initialIcons = [
   { id: 'wastopia-icon', title: 'Wastopia',         icon: '/assets/icons/ie.png',            component: 'external-link', appData: { url: 'https://project-wastopia.vercel.app' }, x: 20, y: 260 },
   { id: 'spicetify-icon', title: 'Spicetify',       icon: '/assets/icons/spicetify.svg',     component: 'spicetify', x: 20, y: 340 },
   { id: 'task-manager',  title: 'Task Manager',     icon: '/assets/icons/task-manager.svg',  x: 20, y: 420 },
+  { id: 'projects',      title: 'My Projects',      icon: '/assets/icons/explorer.png',      component: 'portfolio', appData: { section: 'projects' }, x: 110, y: 100 },
   { id: 'resume',        title: 'Resume.pdf',       icon: '/assets/icons/pdf.svg',           component: 'pdf', appData: { url: '/resume.pdf', fileName: 'Ahmad_Maruf_Hossain_Resume.pdf' }, x: 110, y: 20 }
 ];
 

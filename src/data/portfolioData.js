@@ -62,6 +62,17 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       icon: '/assets/icons/ie.png'
     },
     {
+      id: 'otium',
+      name: 'Otium',
+      type: 'Native Windows App',
+      description: 'One library for everything you watch, play, read and hear. It gathers films, series, anime, games and music from services like Simkl, IMDb, Letterboxd, MyAnimeList, AniList, Steam, Epic and Spotify, shows each title once with its ratings and progress, and suggests what to pick next. A WinUI 3 window in C# talks to a Python engine that runs on the PC and needs no extra packages; the library stays on that PC.',
+      tags: ['C#', 'WinUI 3', 'Python', '.NET 10', 'Windows'],
+      link: 'https://otium-library.vercel.app',
+      repoLink: 'https://github.com/otium-library/otium',
+      extra: 'In the Microsoft Store as Otium Library. Open source, now developed together with a friend.',
+      icon: '/assets/icons/otium.png'
+    },
+    {
       id: 'field-guides',
       name: 'Field Guides (Java, ML, AI Engineering)',
       type: 'Interactive Learning Sites',
@@ -85,7 +96,7 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       id: 'phytocast',
       name: 'PhytoCast',
       type: 'IoT + ML (team of 6)',
-      description: 'A prevention-first smart plant-care system for the Electronics Lab. One ESP32 forecasts leaf-spot risk from temperature and humidity, irrigates in calibrated pulses, runs a fan and shade, monitors the reservoir and rain, and deters pests, streaming to a Flask dashboard over WiFi. A MobileNetV2 disease detector was retrained on 87,867 images across 38 classes, reaching 94.7% validation accuracy.',
+      description: 'A prevention-first smart plant-care system for the Electronics Lab. One ESP32 forecasts leaf-spot risk from temperature and humidity, irrigates in calibrated pulses, runs a fan and shade, monitors the reservoir and rain, and deters pests, streaming to a Flask dashboard over WiFi. A MobileNetV2 disease detector was retrained on 87,867 images across 38 classes, reaching 94.7% validation accuracy, but only 20% on unseen field photos, which is why the sensor forecast stays the main defence.',
       tags: ['ESP32', 'C++', 'Flask', 'MobileNetV2', 'Transfer Learning'],
       link: 'https://github.com/SpicyFalcon619/PhytoCast',
       icon: '/assets/icons/device-manager.png'
@@ -102,8 +113,8 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
     {
       id: 'wastopia',
       name: 'Wastopia',
-      type: 'Blockchain Web App',
-      description: 'A blockchain-powered waste-to-energy platform designed to bring transparency, efficiency and community engagement to waste management.',
+      type: 'Blockchain Concept',
+      description: 'A concept for a waste-tracking and incentive platform. The site and whitepaper are live; the blockchain layer is planned, not built.',
       tags: ['Blockchain', 'Next.js', 'Research'],
       link: 'https://project-wastopia.vercel.app',
       extra: 'Won "Best Emerging Team" in the Blockchain category at UIU CSE FEST 2025.',

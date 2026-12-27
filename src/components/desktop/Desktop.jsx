@@ -5,8 +5,8 @@ import DesktopIcon from './DesktopIcon';
 import Taskbar from './Taskbar';
 import StartMenu from './StartMenu';
 import ContextMenu from './ContextMenu';
+import PhoneHome from './PhoneHome';
 import BootScreen from '../shared/BootScreen';
-import { IconDeviceMobileMessage } from '@tabler/icons-react';
 import { AnimatePresence } from 'framer-motion';
 
 const Desktop = ({ children }) => {
@@ -14,14 +14,14 @@ const Desktop = ({ children }) => {
   const clearSelection = useDesktopStore(state => state.clearSelection);
   const setSelection = useDesktopStore(state => state.setSelection);
   const showContextMenu = useDesktopStore(state => state.showContextMenu);
-  const [isMobile, setIsMobile] = useState(false);
+  const wallpaper = useConfigStore(state => state.wallpaper);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [selectionBox, setSelectionBox] = useState(null);
 
   useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768);
     };
-    checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
@@ -86,30 +86,7 @@ const Desktop = ({ children }) => {
     showContextMenu(e.clientX, e.clientY);
   };
 
-  if (isMobile) {
-    return (
-      <div style={{ 
-        width: '100%', height: '100%', 
-        backgroundColor: '#00539c', 
-        color: 'white', 
-        display: 'flex', 
-        flexDirection: 'column', 
-        alignItems: 'center', 
-        justifyContent: 'center',
-        padding: '20px',
-        textAlign: 'center'
-      }}>
-        <IconDeviceMobileMessage size={64} style={{ marginBottom: '20px' }} />
-        <h2 style={{ marginBottom: '10px' }}>Best Viewed on Desktop</h2>
-        <p style={{ lineHeight: '1.5' }}>
-          This experience is a fully-featured window manager designed for desktop environments with a mouse and keyboard.
-          Please visit on a wider screen to enjoy the nostalgic SpicyFalcon OS!
-        </p>
-      </div>
-    );
-  }
-
-  const wallpaper = useConfigStore(state => state.wallpaper);
+  if (isMobile) return <PhoneHome />;
 
   return (
     <div 

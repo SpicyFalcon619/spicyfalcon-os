@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600&display=swap');
-
 :root {
   /* Windows 7 Aero Glass Metrics */
   --taskbar-height: 48px;
@@ -52,3 +50,31 @@ body, html {
 .os-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.3); }
 .os-scrollbar::-webkit-scrollbar-thumb { background: #7a96df; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.5); }
 .os-scrollbar::-webkit-scrollbar-thumb:hover { background: #3399ff; }
+
+/* The page a phone gets instead of the desktop */
+.phone-home { height: 100%; overflow-y: auto; padding: 16px; background: linear-gradient(#0b59a6, #1b85df); }
+.phone-window {
+  max-width: 460px;
+  margin: 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  border-radius: 8px;
+  padding: 0 7px 7px;
+  background: rgba(185, 209, 234, 0.7);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+.phone-title { display: flex; align-items: center; gap: 7px; height: 34px; font-size: 14px; color: #000; text-shadow: 0 0 8px #fff; }
+.phone-body { padding: 20px 18px; border: 1px solid rgba(0, 0, 0, 0.45); background: #fff; color: #222; font-size: 15px; line-height: 1.55; }
+.phone-body h1 { font-size: 23px; font-weight: 600; line-height: 1.25; color: #0a246a; }
+.phone-body h2 { margin: 24px 0 4px; font-size: 15px; font-weight: 600; color: #0a246a; }
+.phone-role { margin-bottom: 14px; color: #555; }
+.phone-body a { color: #0b57a4; }
+.phone-main {
+  display: block; margin: 18px 0 12px; padding: 12px; text-align: center; font-weight: 600; text-decoration: none;
+  border: 1px solid #0f4d86; border-radius: 4px; background: linear-gradient(#2470b3, #1c62a3);
+}
+.phone-body a.phone-main { color: #fff; }
+.phone-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.phone-links a { padding: 11px 8px; text-align: center; text-decoration: none; border: 1px solid #a9b8c8; border-radius: 4px; background: linear-gradient(#fdfdfd, #e6ebf0); }
+.phone-body ul { list-style: none; }
+.phone-body li a { display: flex; flex-direction: column; padding: 10px 0; border-bottom: 1px solid #e3e8ee; text-decoration: none; }
+.phone-body li span { font-size: 13px; color: #5a5a5a; }
