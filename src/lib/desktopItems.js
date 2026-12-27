@@ -3,8 +3,8 @@ import { DESKTOP_ITEMS } from '../data/files';
 import useDesktopStore from '../store/useDesktopStore';
 
 const own = (e) => (e.type === 'folder'
-  ? { id: e.id, name: e.name, icon: '/assets/icons/w7/folder.svg', type: 'File folder', to: 'empty', own: true }
-  : { id: e.id, name: e.name, icon: '/assets/icons/w7/txt.svg', type: 'Text Document', text: e.text || '', fileId: e.id, own: true });
+  ? { id: e.id, name: e.name, icon: '/assets/icons/w7/folder.png', type: 'File folder', to: 'empty', own: true }
+  : { id: e.id, name: e.name, icon: '/assets/icons/w7/txt.png', type: 'Text Document', text: e.text || '', fileId: e.id, own: true });
 
 /** What is on the desktop right now: the built-in icons plus the visitor's own, minus the ones in the bin. */
 export const useDesktopItems = () => {
@@ -14,7 +14,7 @@ export const useDesktopItems = () => {
     const every = [...DESKTOP_ITEMS, ...extra.map(own)].map(named);
     const full = trash.length + binned.length > 0;
     return {
-      desktop: every.filter((i) => !binned.includes(i.id)).map((i) => (i.id === 'recycle-bin' ? { ...i, icon: `/assets/icons/${full ? 'recycle-bin' : 'recycle-bin-full'}.png` } : i)),
+      desktop: every.filter((i) => !binned.includes(i.id)).map((i) => (i.id === 'recycle-bin' ? { ...i, icon: `/assets/icons/${full ? 'recycle-bin' : 'recycle-bin-empty'}.png` } : i)),
       binned: every.filter((i) => binned.includes(i.id)),
     };
   }, [extra, names, binned, trash]);

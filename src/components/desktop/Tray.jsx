@@ -200,7 +200,7 @@ const Balloon = () => {
   const open = () => { notify(null); if (balloon.app) launch(balloon.app); balloon.onClick?.(); };
   return (
     <div className="balloon" key={balloon.key} role="status" onPointerDown={(e) => e.stopPropagation()} onClick={open}>
-      <img src={balloon.icon || '/assets/icons/w7/info.svg'} alt="" /><b>{balloon.title}</b><p>{balloon.text}</p>
+      <img src={balloon.icon || '/assets/icons/w7/info.png'} alt="" /><b>{balloon.title}</b><p>{balloon.text}</p>
       <button type="button" className="bx" aria-label="Close" onClick={(e) => { e.stopPropagation(); notify(null); }}>
         <svg width="8" height="8"><path d="M1 1l6 6M7 1L1 7" stroke="currentColor" strokeWidth="1.500" /></svg>
       </button>
@@ -245,7 +245,7 @@ const Tray = () => {
         <div className="flyout" style={{ right: 176 }} onPointerDown={(e) => e.stopPropagation()}>
           <div className="fly-body" style={{ width: 132 }}>
             <div className="row" style={{ justifyContent: 'space-evenly', padding: '12px 8px' }}>
-              {[['messenger', '/assets/icons/battery.png', 'Messenger: Online'], ['media-player', '/assets/icons/w7/music.svg', 'Media Player'], ['update', '/assets/icons/w7/update.svg', 'Updates are available']].map(([app, src, t]) => (
+              {[['messenger', '/assets/icons/w7/messenger.png', 'Messenger: Online'], ['media-player', '/assets/icons/w7/music.png', 'Media Player'], ['update', '/assets/icons/w7/update.png', 'Updates are available']].map(([app, src, t]) => (
                 <button key={app} type="button" title={t} aria-label={t} className="cell" style={{ padding: 5, background: 'none' }} onClick={() => launch(app)}><img src={src} alt="" width="18" height="18" /></button>
               ))}
             </div>

@@ -10,8 +10,8 @@ import { Magnifier } from '../desktop/StartMenu';
 
 const W = '/assets/icons/w7/';
 const TREE = [
-  ['Favorites', '/assets/icons/w7/folder.svg', null, [['desktop', 'Desktop', `${W}desktop.svg`], ['downloads', 'Downloads', `${W}downloads.svg`], ['projects', 'My Projects', `${W}folder-open.svg`]]],
-  ['Libraries', `${W}libraries.svg`, 'libraries', [['documents', 'Documents', `${W}documents.svg`], ['music', 'Music', `${W}music-folder.svg`], ['pictures', 'Pictures', `${W}pictures.svg`], ['videos', 'Videos', `${W}folder.svg`]]],
+  ['Favorites', '/assets/icons/w7/folder.png', null, [['desktop', 'Desktop', `${W}desktop.png`], ['downloads', 'Downloads', `${W}downloads.png`], ['projects', 'My Projects', `${W}folder-open.png`]]],
+  ['Libraries', '/assets/icons/explorer.png', 'libraries', [['documents', 'Documents', `${W}documents.png`], ['music', 'Music', `${W}music-folder.png`], ['pictures', 'Pictures', `${W}pictures.png`], ['videos', 'Videos', `${W}videos.png`]]],
   ['Computer', '/assets/icons/computer.png', 'computer', [['c', 'Local Disk (C:)', '/assets/icons/drive-windows.png'], ['projects', 'Projects (P:)', '/assets/icons/drive-windows.png'], ['pendrive', 'PENDRIVE (F:)', '/assets/icons/drive-windows.png']]],
   ['Network', '/assets/icons/network.png', 'network', []],
 ];
@@ -43,7 +43,7 @@ const Explorer = ({ windowData }) => {
   };
 
   // A second click on "Documents" anywhere reuses this window's title
-  useEffect(() => { useWindowStore.getState().updateWindowTitle(windowData.id, place.title); useWindowStore.getState().patchWindow(windowData.id, { icon: place.icon || `${W}folder.svg` }); }, [windowData.id, place]);
+  useEffect(() => { useWindowStore.getState().updateWindowTitle(windowData.id, place.title); useWindowStore.getState().patchWindow(windowData.id, { icon: place.icon || `${W}folder.png` }); }, [windowData.id, place]);
   const wanted = windowData.appData?.path;
   useEffect(() => { if (wanted && wanted !== hist[0]) { setHist([wanted]); setAt(0); } }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -96,7 +96,7 @@ const Explorer = ({ windowData }) => {
         <button type="button" className="nav-round" aria-label="Back" disabled={!at} onClick={() => step(-1)}><Arrow /></button>
         <button type="button" className="nav-round fwd" aria-label="Forward" disabled={at >= hist.length - 1} onClick={() => step(1)}><Arrow flip /></button>
         <div className="address" onClick={(e) => e.target === e.currentTarget && setTyping(place.path)}>
-          <img src={place.icon || `${W}folder.svg`} alt="" />
+          <img src={place.icon || `${W}folder.png`} alt="" />
           {typing === null ? crumbs.map((c) => (
             <span key={c} className="crumb"><button type="button" className="tri" tabIndex={-1} aria-hidden="true">▶</button><button type="button" onClick={() => c !== path && go(c)}>{PLACES[c].title}</button></span>
           )) : <input autoFocus value={typing} aria-label="Address" onChange={(e) => setTyping(e.target.value)} onBlur={() => setTyping(null)} onFocus={(e) => e.target.select()} onKeyDown={(e) => { if (e.key === 'Enter') typed(typing); if (e.key === 'Escape') setTyping(null); }} />}
@@ -120,14 +120,14 @@ const Explorer = ({ windowData }) => {
               : item ? <button type="button" onClick={() => open(item)}>Open<Drop /></button> : <button type="button" onClick={() => message({ title: 'File Sharing', text: 'Nobody on this network wants your files. But thank you.' })}>Share with<Drop /></button>}
           <div className="end">
             <button type="button" title="Change your view" aria-label="Change your view" onClick={() => setView(VIEWS[(VIEWS.indexOf(shown) + 1) % VIEWS.length])}><svg width="16" height="14" fill="#4d7fc0"><path d="M0 0h5v5H0zM7 0h9v2H7zM7 3h7v1.500H7zM0 8h5v5H0zM7 8h9v2H7zM7 11h7v1.500H7z" /></svg></button>
-            <button type="button" aria-label="Get help" title="Get help" onClick={() => launch('ie', { url: 'spicy://help' })}><img src={`${W}help.svg`} alt="" width="16" height="16" /></button>
+            <button type="button" aria-label="Get help" title="Get help" onClick={() => launch('ie', { url: 'spicy://help' })}><img src={`${W}help.png`} alt="" width="16" height="16" /></button>
           </div>
         </div>
         <div className="row grow" style={{ alignItems: 'stretch' }}>
           <div className="tree">
             {TREE.map(([label, icon, to, kids]) => (
               <section key={label}>
-                <button type="button" className={`tnode${to === path ? ' on' : ''}`} onClick={() => to && go(to)}><img src={label === 'Favorites' ? `${W}trophy.svg` : icon} alt="" />{label}</button>
+                <button type="button" className={`tnode${to === path ? ' on' : ''}`} onClick={() => to && go(to)}><img src={label === 'Favorites' ? `${W}trophy.png` : icon} alt="" />{label}</button>
                 {kids.map(([id, name, ic]) => <button key={id} type="button" className={`tnode sub${id === path ? ' on' : ''}`} onClick={() => go(id)}><img src={ic} alt="" />{name}</button>)}
               </section>
             ))}
@@ -159,7 +159,7 @@ const Explorer = ({ windowData }) => {
           </div>
         </div>
         <div className="detail">
-          <img src={item?.icon || place.icon || `${W}folder.svg`} alt="" />
+          <img src={item?.icon || place.icon || `${W}folder.png`} alt="" />
           {item ? <div className="grow"><div className="clip">{item.name}</div><small>{item.type}</small>{item.about && <small className="clip" style={{ display: 'block' }}>{item.about}</small>}</div>
             : path === 'computer' ? <div><div>SPICYFALCON-PC</div><small>Workgroup:</small> WORKGROUP &nbsp; <small>Processor:</small> 13th Gen Intel Core i7<br /><small>Memory:</small> 16.0 GB</div>
               : <div>{count} {count === 1 ? 'item' : 'items'}</div>}

@@ -23,7 +23,7 @@ const Run = ({ windowData }) => {
   return (
     <form className="col" style={{ height: '100%', background: '#f0f0f0' }} onSubmit={(e) => { e.preventDefault(); go(); }}>
       <div className="grow" style={{ background: '#fff', padding: '18px 14px' }}>
-        <div className="row" style={{ gap: 14, marginBottom: 18 }}><img src="/assets/icons/w7/run.svg" alt="" width="34" height="34" />Type the name of a program, folder, document, or Internet resource, and Windows will open it for you.</div>
+        <div className="row" style={{ gap: 14, marginBottom: 18 }}><img src="/assets/icons/w7/run.png" alt="" width="34" height="34" />Type the name of a program, folder, document, or Internet resource, and Windows will open it for you.</div>
         <label className="row" style={{ gap: 12 }}>Open:<input className="field grow" autoFocus value={text} onChange={(e) => setText(e.target.value)} /></label>
       </div>
       <div className="row" style={{ justifyContent: 'flex-end', gap: 7, padding: 11 }}><button type="submit" className="btn default">OK</button><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn" onClick={() => launch('explorer', { path: 'c' })}>Browse...</button></div>

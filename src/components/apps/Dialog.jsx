@@ -6,7 +6,7 @@ const Dialog = ({ windowData }) => {
   return (
     <div className="col" style={{ height: '100%', background: '#fff' }} role="alertdialog" aria-label={windowData.title}>
       <div className="row grow" style={{ alignItems: main ? 'flex-start' : 'center', gap: 12, padding: '18px 14px 12px', overflow: 'auto' }}>
-        {icon && <img src={`/assets/icons/w7/${icon}.svg`} alt="" width="34" height="34" />}
+        {icon && <img src={`/assets/icons/w7/${icon}.png`} alt="" width="34" height="34" />}
         <div className="text" style={{ whiteSpace: 'pre-line', lineHeight: 1.42, overflowWrap: 'anywhere' }}>
           {main && <div style={{ fontSize: 16, color: '#039', marginBottom: 6, lineHeight: 1.25 }}>{main}</div>}{text}
         </div>

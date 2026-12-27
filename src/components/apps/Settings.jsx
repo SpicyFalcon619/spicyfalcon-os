@@ -27,12 +27,12 @@ const Top = ({ trail }) => (
 
 export const ControlPanel = () => {
   const groups = [
-    ['System and Security', `${W}shield.svg`, [['Review your computer’s status', () => launch('system')], ['Find hidden things', () => launch('achievements')], ['Check for updates', () => launch('update')]]],
-    ['Appearance and Personalization', `${W}personalize.svg`, [['Change the theme', () => launch('personalize')], ['Change desktop background', () => launch('personalize', { tab: 'wall' })], ['Add gadgets to the desktop', () => launch('gadgets')]]],
+    ['System and Security', `${W}shield.png`, [['Review your computer’s status', () => launch('system')], ['Find hidden things', () => launch('achievements')], ['Check for updates', () => launch('update')]]],
+    ['Appearance and Personalization', `${W}personalize.png`, [['Change the theme', () => launch('personalize')], ['Change desktop background', () => launch('personalize', { tab: 'wall' })], ['Add gadgets to the desktop', () => launch('gadgets')]]],
     ['Network and Internet', '/assets/icons/network.png', [['Connect to the Internet', () => launch('ie')], ['View network computers and devices', () => launch('explorer', { path: 'network' })]]],
-    ['User Accounts', `${W}user.svg`, [['Who is SpicyFalcon?', () => launch('portfolio')], ['Read the resume', () => launch('pdf')]]],
+    ['User Accounts', `${W}user.png`, [['Who is SpicyFalcon?', () => launch('portfolio')], ['Read the resume', () => launch('pdf')]]],
     ['Hardware and Sound', '/assets/icons/device-manager.png', [['View devices', () => launch('device-manager')], ['Adjust system volume', () => launch('mixer')], ['Change system sounds', () => launch('sounds')]]],
-    ['Programs', `${W}exe.svg`, [['Uninstall a program', () => message({ title: 'Programs and Features', icon: 'question', text: 'Uninstall "Homework"?', buttons: ['Yes', 'Yes, twice', 'Cancel'] })], ['See everything I built', () => launch('explorer', { path: 'projects' })]]],
+    ['Programs', `${W}exe.png`, [['Uninstall a program', () => message({ title: 'Programs and Features', icon: 'question', text: 'Uninstall "Homework"?', buttons: ['Yes', 'Yes, twice', 'Cancel'] })], ['See everything I built', () => launch('explorer', { path: 'projects' })]]],
   ];
   return (
     <div className="cp" style={{ height: '100%' }}>
@@ -59,7 +59,7 @@ export const Personalize = ({ windowData }) => {
     ...WALLPAPERS.map(([name, f], i) => ({ name: i ? name : 'Windows 7', wall: `/assets/wallpapers/${f}.jpg`, thumb: f, colour: ['116 184 252', '255 156 0', '110 59 161', '152 132 75', '0 70 173', '20 166 0'][i], strength: i ? 48 : 55 })),
     { name: 'Classic teal', wall: '#008080', colour: '85 85 85', strength: 70 }, { name: 'Just black', wall: '#101010', colour: '85 85 85', strength: 80 },
   ];
-  const strip = [['wall', 'Desktop Background', now?.[0] || 'Solid colour', `${W}pictures.svg`], ['colour', 'Window Color', GLASS_COLOURS.find(([, c]) => c === glass)?.[0] || 'Custom', `${W}personalize.svg`], ['sound', 'Sounds', 'Windows Default', `${W}sounds.svg`], ['saver', 'Screen Saver', 'The Matrix', `${W}desktop.svg`]];
+  const strip = [['wall', 'Desktop Background', now?.[0] || 'Solid colour', `${W}pictures.png`], ['colour', 'Window Color', GLASS_COLOURS.find(([, c]) => c === glass)?.[0] || 'Custom', `${W}personalize.png`], ['sound', 'Sounds', 'Windows Default', `${W}sounds.png`], ['saver', 'Screen Saver', 'The Matrix', `${W}desktop.png`]];
   return (
     <>
       <Top trail={['Personalization']} />
@@ -131,7 +131,7 @@ export const Sounds = ({ windowData }) => {
         <label className="row" style={{ gap: 8 }}>Sound Scheme:<select className="field grow" value={systemSounds ? 'on' : 'off'} onChange={(e) => set({ systemSounds: e.target.value === 'on' })}><option value="on">SpicyFalcon Default</option><option value="off">No Sounds</option></select></label>
         <div>Program Events:</div>
         <div className="grow" style={{ border: '1px solid #abadb3', overflow: 'auto', padding: 2 }}>
-          {SOUND_EVENTS.map(([id, name]) => <button key={id} type="button" className={`tnode${on === id ? ' on' : ''}`} onClick={() => setOn(id)} onDoubleClick={() => play(id)}><img src={`${W}sounds.svg`} alt="" />{name}</button>)}
+          {SOUND_EVENTS.map(([id, name]) => <button key={id} type="button" className={`tnode${on === id ? ' on' : ''}`} onClick={() => setOn(id)} onDoubleClick={() => play(id)}><img src={`${W}sounds.png`} alt="" />{name}</button>)}
         </div>
         <div><button type="button" className="btn" disabled={!systemSounds} onClick={() => play(on)}>Test</button></div>
       </div>
@@ -152,7 +152,7 @@ export const Mixer = () => {
   return (
     <div className="row" style={{ height: '100%', background: '#fff', alignItems: 'flex-start', padding: '16px 14px', gap: 12 }}>
       <fieldset className="group-box"><legend>Device</legend>{Lane({ icon: '/assets/icons/volume.png', name: 'Speakers', value: volume, onChange: setVolume, off: muted, onMute: toggleMute })}</fieldset>
-      <fieldset className="group-box grow"><legend>Applications</legend>{Lane({ icon: `${W}sounds.svg`, name: 'System Sounds', value: volume, onChange: (v) => { setVolume(v); set({ systemSounds: v > 0 }); }, off: !systemSounds || muted, onMute: () => set({ systemSounds: !systemSounds }) })}</fieldset>
+      <fieldset className="group-box grow"><legend>Applications</legend>{Lane({ icon: `${W}sounds.png`, name: 'System Sounds', value: volume, onChange: (v) => { setVolume(v); set({ systemSounds: v > 0 }); }, off: !systemSounds || muted, onMute: () => set({ systemSounds: !systemSounds }) })}</fieldset>
     </div>
   );
 };
@@ -165,7 +165,7 @@ export const System = () => {
       <div className="pane"><div className="cp">
         <div className="cp-side">
           <Link to={() => launch('control-panel')}>Control Panel Home</Link>
-          {[['Device Manager', () => launch('device-manager')], ['Remote settings', () => message({ title: 'Remote Desktop', text: 'You are already using this PC remotely.' })], ['System protection', () => message({ title: 'System Protection', icon: 'shield', main: 'Restore point found', text: 'October 2009. Everything was fine.\n\nUnfortunately, only the look can be restored.' })], ['Advanced system settings', () => launch('task-manager')]].map(([t, f]) => <span key={t} className="row" style={{ gap: 6 }}><img src={`${W}shield.svg`} alt="" width="14" height="14" /><Link to={f}>{t}</Link></span>)}
+          {[['Device Manager', () => launch('device-manager')], ['Remote settings', () => message({ title: 'Remote Desktop', text: 'You are already using this PC remotely.' })], ['System protection', () => message({ title: 'System Protection', icon: 'shield', main: 'Restore point found', text: 'October 2009. Everything was fine.\n\nUnfortunately, only the look can be restored.' })], ['Advanced system settings', () => launch('task-manager')]].map(([t, f]) => <span key={t} className="row" style={{ gap: 6 }}><img src={`${W}shield.png`} alt="" width="14" height="14" /><Link to={f}>{t}</Link></span>)}
           <div style={{ marginTop: 'auto' }}>See also</div><Link to={() => launch('achievements')}>Hidden Things</Link><Link to={() => launch('update')}>Windows Update</Link>
         </div>
         <div className="cp-main">

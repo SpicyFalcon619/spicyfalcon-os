@@ -59,7 +59,7 @@ const InternetExplorer = ({ windowData }) => {
         <form className="search" onSubmit={(e) => { e.preventDefault(); if (query.trim()) go(`spicy://search?${query}`); }}><input value={query} placeholder="Search" aria-label="Search the web" onChange={(e) => setQuery(e.target.value)} /><Magnifier /></form>
       </div>
       <div className="pane">
-        <div className="ie-faves"><button type="button" className="star" onClick={() => message({ title: 'Favorites', text: 'Added to Favorites, next to 214 other pages you will never open again.' })}><img src="/assets/icons/w7/trophy.svg" alt="" width="16" height="16" />Favorites</button>
+        <div className="ie-faves"><button type="button" className="star" onClick={() => message({ title: 'Favorites', text: 'Added to Favorites, next to 214 other pages you will never open again.' })}><img src="/assets/icons/w7/trophy.png" alt="" width="16" height="16" />Favorites</button>
           {FAVES.map(([label, to]) => <button key={label} type="button" onClick={() => go(to)}><img src="/assets/icons/ie.png" alt="" width="14" height="14" />{label}</button>)}
         </div>
         {Array.from({ length: Math.min(bars, 17) }, (_, i) => (
@@ -71,12 +71,12 @@ const InternetExplorer = ({ windowData }) => {
           <div className="ie-tab"><img src="/assets/icons/ie.png" alt="" width="16" height="16" /><span className="clip">{name}</span></div><button type="button" className="ie-new" aria-label="New tab" title="New Tab (Ctrl+T)" onClick={() => launch('ie')} />
           <div className="end"><button type="button" onClick={() => go(HOME)} title="Home" aria-label="Home"><svg width="16" height="15" viewBox="0 0 16 15"><path d="M8 1L1 7.500h2V14h4v-4h2v4h4V7.500h2z" fill="#f4b63f" stroke="#7a5514" /></svg></button>
             {['Page', 'Safety', 'Tools'].map((l) => <button key={l} type="button" onClick={() => menu(l)}>{l}<span className="drop">▼</span></button>)}
-            <button type="button" aria-label="Help" onClick={() => go('spicy://help')}><img src="/assets/icons/w7/help.svg" alt="" width="16" height="16" /></button></div>
+            <button type="button" aria-label="Help" onClick={() => go('spicy://help')}><img src="/assets/icons/w7/help.png" alt="" width="16" height="16" /></button></div>
         </div>
         <div className="grow" style={{ position: 'relative', overflow: 'hidden' }}>
           {local ? <div className="web text" key={`${url}${turn}`}><Page go={go} bar={() => setBars((n) => n + 1)} query={decodeURIComponent(url.split('?')[1] || '')} /></div>
             : blocked(url) ? (
-              <div className="ie-error"><img src="/assets/icons/w7/info.svg" alt="" width="40" height="40" /><div><h1>Internet Explorer cannot display the webpage</h1>
+              <div className="ie-error"><img src="/assets/icons/w7/info.png" alt="" width="40" height="40" /><div><h1>Internet Explorer cannot display the webpage</h1>
                 <p><b>{host(url)}</b> does not allow itself to be shown inside another website. That is its own security rule, not a fault here.</p>
                 <p>What you can try:</p><p><button type="button" className="btn default" onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}>Open it in a new tab</button></p></div></div>
             ) : <iframe ref={frame} key={`${url}${turn}`} src={url} title={name} onLoad={() => setBusy(false)} sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" />}

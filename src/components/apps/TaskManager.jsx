@@ -6,7 +6,7 @@ import { MenuBar } from '../shared/Menu';
 import { launch, message } from '../../lib/launch';
 
 const USER = 'SpicyFalcon619';
-const EXE = { ie: 'iexplore', cmd: 'cmd', 'media-player': 'wmplayer', calculator: 'calc', paint: 'mspaint', messenger: 'msnmsgr', 'task-manager': 'taskmgr', minesweeper: 'minesweeper', gta: 'gta_vi_setup', dialog: 'csrss' };
+const EXE = { ie: 'iexplore', cmd: 'cmd', 'media-player': 'wmplayer', calculator: 'calc', paint: 'mspaint', messenger: 'msnmsgr', 'task-manager': 'taskmgr', minesweeper: 'minesweeper', gta: 'gta-vc', dialog: 'csrss' };
 const exe = (app) => `${EXE[app] || app.replace(/-/g, '')}.exe`;
 const mem = (s) => ([...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 61000) + 6100;
 const FIXED = [['explorer.exe', 48212, 'Windows Explorer'], ['dwm.exe', 41904, 'Desktop Window Manager, does all the glass'], ['svchost.exe', 21388, 'Nobody knows'], ['procrastination.exe', 619000, 'Starts with Windows'], ['motivation.exe', 12, 'Not responding'], ['lofi_beats.exe', 33120, 'Runs until 3 AM']];
@@ -60,7 +60,7 @@ const TaskManager = () => {
               </div>
             </>
           )}
-          {tab === 'Services' && <div className="tm-list grow"><div className="tm-row head"><span>Name</span><span>Status</span></div>{[...portfolioData.skills.languages, ...portfolioData.skills.technologies].map((s) => <div key={s} className="tm-row"><span><img src="/assets/icons/w7/config.svg" alt="" />{s}</span><span>Running</span></div>)}<div className="tm-row"><span><img src="/assets/icons/w7/config.svg" alt="" />Going to bed on time</span><span style={{ color: '#a00' }}>Stopped</span></div></div>}
+          {tab === 'Services' && <div className="tm-list grow"><div className="tm-row head"><span>Name</span><span>Status</span></div>{[...portfolioData.skills.languages, ...portfolioData.skills.technologies].map((s) => <div key={s} className="tm-row"><span><img src="/assets/icons/w7/config.png" alt="" />{s}</span><span>Running</span></div>)}<div className="tm-row"><span><img src="/assets/icons/w7/config.png" alt="" />Going to bed on time</span><span style={{ color: '#a00' }}>Stopped</span></div></div>}
           {tab === 'Performance' && <>
             <div className="tm-perf"><fieldset className="group-box"><legend>CPU Usage</legend><Dial v={nowCpu} text={`${nowCpu} %`} /></fieldset><fieldset className="group-box"><legend>CPU Usage History</legend><Graph data={cpu} /></fieldset>
               <fieldset className="group-box"><legend>Memory</legend><Dial v={nowRam} text={`${(nowRam * 0.16).toFixed(2)} GB`} /></fieldset><fieldset className="group-box"><legend>Physical Memory Usage History</legend><Graph data={ram} /></fieldset></div>

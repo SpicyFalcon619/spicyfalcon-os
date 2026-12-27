@@ -1,6 +1,6 @@
 // The hidden things. `hint` is what the list shows until the visitor finds it.
 export const EGGS = [
-  { id: 'gta', name: 'Still waiting for the PC version', hint: 'Install something that is not out on this platform.' },
+  { id: 'gta', name: 'Disc 2 is at your cousin\'s house', hint: 'Install a game from 2003, all the way to the end.' },
   { id: 'cheat', name: 'Cheat activated', hint: 'San Andreas players still know one by heart. Type it on the desktop.' },
   { id: 'wasted', name: 'Wasted', hint: 'Do the one thing nobody should do to System32.' },
   { id: 'mission', name: 'Mission passed! Respect +', hint: 'Win any game on this PC.' },

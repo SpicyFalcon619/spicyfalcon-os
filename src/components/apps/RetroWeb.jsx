@@ -90,7 +90,7 @@ const Book = () => {
         <button type="button" className="linky" onClick={() => launch('portfolio')}>View the real profile</button><h2>Information</h2><p><b>Relationship status:</b><br />It is complicated, with CSS</p><p><b>Groups:</b><br />I flip my pillow to the cold side<br />I press Refresh for no reason<br />We used to queue for the computer</p></aside>
         <main><h2>SPICYFALCON-PC <small>is online, somehow</small></h2><div className="b-tabs"><b>Wall</b><span>Info</span><span>Photos</span><span>Boxes</span></div>
           <form className="row" style={{ gap: 6, margin: '10px 0' }} onSubmit={(e) => { e.preventDefault(); if (text.trim()) setWall([text.trim(), ...wall]); setText(''); }}><input className="field grow" value={text} maxLength={140} onChange={(e) => setText(e.target.value)} placeholder="Write something..." aria-label="Write something" /><button type="submit" className="btn">Share</button></form>
-          {wall.map((t, i) => <Post key={`${t}${i}`} name="You" icon="battery.png" text={t} when="a moment ago, only on this screen" />)}
+          {wall.map((t, i) => <Post key={`${t}${i}`} name="You" icon="w7/person.png" text={t} when="a moment ago, only on this screen" />)}
           {POSTS.map(([name, icon, t, when]) => <Post key={name} name={name} icon={icon} text={t} when={when} />)}
         </main></div>
     </div>
@@ -99,7 +99,7 @@ const Book = () => {
 const Post = ({ name, icon, text, when }) => { const [like, setLike] = useState(false); return <article className="b-post"><img src={`/assets/icons/${icon}`} alt="" width="40" height="40" /><div><b>{name}</b> {text}<small>{when} · <button type="button" className="linky" onClick={() => setLike(!like)}>{like ? 'Unlike' : 'Like'}</button>{like && ' · You like this'}</small></div></article>; };
 
 const Help = ({ go }) => (
-  <div className="help"><header><img src="/assets/icons/w7/help.svg" alt="" width="42" height="42" /><h1>Help and Support</h1></header>
+  <div className="help"><header><img src="/assets/icons/w7/help.png" alt="" width="42" height="42" /><h1>Help and Support</h1></header>
     <h2>Find what you came for</h2>
     <p><button type="button" className="linky" onClick={() => launch('portfolio')}>Who is this?</button><button type="button" className="linky" onClick={() => launch('explorer', { path: 'projects' })}>What has he built?</button><button type="button" className="linky" onClick={() => launch('pdf')}>Read the resume</button><a href={`mailto:${personal.email}`}>Write an e-mail</a></p>
     <h2>Use the desktop</h2>

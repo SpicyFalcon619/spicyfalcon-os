@@ -106,10 +106,10 @@ const Shell = ({ children }) => {
       { label: 'Sort by', sub: ['Name', 'Size', 'Item type', 'Date modified'].map((label) => ({ label, action: desk.resetSpots })) },
       { label: 'Refresh', action: refresh }, '-',
       { label: 'Paste', off: true }, { label: 'Paste shortcut', off: true }, '-',
-      { label: 'New', sub: [{ label: 'Folder', icon: '/assets/icons/w7/folder.svg', action: () => make('folder') }, '-', { label: 'Text Document', icon: '/assets/icons/w7/txt.svg', action: () => make('text') }, { label: 'Sticky Note', icon: '/assets/icons/w7/sticky.svg', action: () => launch('sticky') }] }, '-',
-      { label: 'Screen resolution', icon: '/assets/icons/w7/desktop.svg', action: () => message({ title: 'Screen Resolution', text: `This desktop is ${window.innerWidth} × ${window.innerHeight}.\nIn 2009 it would have been 1366 × 768, and you would have liked it.` }) },
-      { label: 'Gadgets', icon: '/assets/icons/w7/gadgets.svg', action: () => launch('gadgets') },
-      { label: 'Personalize', icon: '/assets/icons/w7/personalize.svg', action: () => launch('personalize') },
+      { label: 'New', sub: [{ label: 'Folder', icon: '/assets/icons/w7/folder.png', action: () => make('folder') }, '-', { label: 'Text Document', icon: '/assets/icons/w7/txt.png', action: () => make('text') }, { label: 'Sticky Note', icon: '/assets/icons/w7/sticky.png', action: () => launch('sticky') }] }, '-',
+      { label: 'Screen resolution', icon: '/assets/icons/w7/desktop.png', action: () => message({ title: 'Screen Resolution', text: `This desktop is ${window.innerWidth} × ${window.innerHeight}.\nIn 2009 it would have been 1366 × 768, and you would have liked it.` }) },
+      { label: 'Gadgets', icon: '/assets/icons/w7/gadgets.png', action: () => launch('gadgets') },
+      { label: 'Personalize', icon: '/assets/icons/w7/personalize.png', action: () => launch('personalize') },
     ] });
   };
   const iconMenu = (e, item) => {
@@ -119,7 +119,7 @@ const Shell = ({ children }) => {
     desk.openMenu({ x: e.clientX, y: e.clientY, items: [
       { label: 'Open', bold: true, action: () => openItem(item) }, '-',
       bin && { label: 'Empty Recycle Bin', off: !trash.length && !binned.length, action: () => import('../../lib/eggs').then((m) => m.emptyBin()) },
-      !bin && { label: 'Run as administrator', icon: '/assets/icons/w7/shield.svg', off: !item.app, action: () => import('../../lib/eggs').then((m) => m.asAdmin(item)) }, '-',
+      !bin && { label: 'Run as administrator', icon: '/assets/icons/w7/shield.png', off: !item.app, action: () => import('../../lib/eggs').then((m) => m.asAdmin(item)) }, '-',
       !bin && { label: 'Delete', action: () => remove(ids) },
       { label: 'Rename', action: () => desk.setRenaming(item.id) }, '-',
       { label: 'Properties', action: () => message({ title: `${item.name} Properties`, icon: 'info', main: item.name, text: `Type of file:  ${item.type}\nLocation:  C:\\Users\\SpicyFalcon\\Desktop${item.url ? `\nTarget:  ${item.url}` : ''}` }) },

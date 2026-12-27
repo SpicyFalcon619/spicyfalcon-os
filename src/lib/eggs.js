@@ -44,8 +44,8 @@ const EGGS = {
   },
   homework: (item) => { find('homework'); launch('notepad', { text: item.text }, { title: `${item.name} - Notepad` }); },
   sanandreas: () => message({ title: 'also_homework', icon: 'info', main: 'Ah. You remember.', text: 'The game is not here, but one of its cheats still works.\nClose everything, click the desktop and type:\n\nHESOYAM' }),
-  ram: () => { launch('gta', { kind: 'ram' }, { title: 'Downloading RAM', icon: '/assets/icons/w7/exe.svg', id: 'ram' }); },
-  keygen: () => { launch('media-player', { track: 3 }); notify({ title: 'KEYGEN by TEAM SPiCY', text: 'Your key: SPCY-2009-WIN7-619X. It opens nothing, but listen to that music.', icon: '/assets/icons/w7/exe.svg' }); },
+  ram: () => { launch('gta', { kind: 'ram' }, { title: 'Downloading RAM', icon: '/assets/icons/w7/exe.png', id: 'ram' }); },
+  keygen: () => { launch('media-player', { track: 3 }); notify({ title: 'KEYGEN by TEAM SPiCY', text: 'Your key: SPCY-2009-WIN7-619X. It opens nothing, but listen to that music.', icon: '/assets/icons/w7/exe.png' }); },
   virus: async () => {
     for (let i = 0; i < 7; i++) {
       launch('dialog', { icon: i % 2 ? 'warning' : 'error', text: ['New Folder.exe was not a folder.', 'Every folder is now a shortcut.', 'The shortcuts are also shortcuts.', 'It has copied itself to your friend’s pen drive.', 'And to the university printer.', 'Somehow also to the projector.', 'Fixed by the one cousin who is "good with computers".'][i], buttons: ['OK'] }, { title: 'PENDRIVE (F:)', width: 330, height: 140, centre: false });
@@ -64,12 +64,12 @@ const EGGS = {
   konami: () => { find('konami'); fx('konami'); },
   doge: () => { find('doge'); fx('doge'); },
   shake: () => { find('shake'); fx('shake'); },
-  gangnam: () => notify({ title: 'Maximum views reached', text: 'In 2014 one music video went past 2,147,483,647 views and YouTube had to change its counter. That is what a 32-bit integer overflow looks like in the wild.', icon: '/assets/icons/w7/video.svg', stay: 12000 }),
+  gangnam: () => notify({ title: 'Maximum views reached', text: 'In 2014 one music video went past 2,147,483,647 views and YouTube had to change its counter. That is what a 32-bit integer overflow looks like in the wild.', icon: '/assets/icons/w7/video.png', stay: 12000 }),
   creeper: () => fx('creeper'),
-  cake: () => notify({ title: 'Aperture Science', text: 'The cake is still a lie.', icon: '/assets/icons/w7/warning.svg' }),
+  cake: () => notify({ title: 'Aperture Science', text: 'The cake is still a lie.', icon: '/assets/icons/w7/warning.png' }),
   snakewin: () => missionPassed('Snake, like it is 2003'),
   matrix: () => { find('matrix'); useWindowStore.getState().triggerMatrix(); },
-  nostalgia: () => notify({ title: 'You typed "nostalgia"', text: 'It is a school night in 2010. The modem has stopped screaming, the Aero glass is on, and nobody needs anything from you until morning.', icon: '/assets/icons/w7/user.svg', stay: 14000 }),
+  nostalgia: () => notify({ title: 'You typed "nostalgia"', text: 'It is a school night in 2010. The modem has stopped screaming, the Aero glass is on, and nobody needs anything from you until morning.', icon: '/assets/icons/w7/user.png', stay: 14000 }),
   archhint: () => notify({ title: 'Arch?', text: 'Open the Command Prompt and type neofetch.', icon: '/assets/icons/cmd.png' }),
 };
 export const runEgg = (id, item, nav) => EGGS[id]?.(item, nav);

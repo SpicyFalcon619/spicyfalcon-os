@@ -22,7 +22,7 @@ const Notepad = ({ windowData }) => {
     const title = `${(text.trim().split('\n')[0] || 'Untitled').slice(0, 24).replace(/[\\/:*?"<>|]/g, '').trim() || 'Untitled'}.txt`;
     setFile(desk.addFile('text', title, text));
     useWindowStore.getState().updateWindowTitle(windowData.id, `${title} - Notepad`);
-    desk.notify({ title: 'Saved to the desktop', text: `${title} is on the desktop of this browser.`, icon: '/assets/icons/w7/txt.svg' });
+    desk.notify({ title: 'Saved to the desktop', text: `${title} is on the desktop of this browser.`, icon: '/assets/icons/w7/txt.png' });
   };
   const download = () => {
     const a = document.createElement('a');

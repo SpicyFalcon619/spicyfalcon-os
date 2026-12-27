@@ -98,7 +98,7 @@ const Task = ({ app, wins, panel, setPanel }) => {
             <Items
               onDone={() => setPanel(null)}
               items={[{ label: def.title, icon: def.icon, action: () => launch(app) },
-                wins.length > 0 && { label: wins.length > 1 ? 'Close all windows' : 'Close window', icon: '/assets/icons/w7/close.svg', action: () => wins.forEach((w) => closeWindow(w.id)) }]}
+                wins.length > 0 && { label: wins.length > 1 ? 'Close all windows' : 'Close window', icon: '/assets/icons/w7/close.png', action: () => wins.forEach((w) => closeWindow(w.id)) }]}
             />
           </div>
         </div>

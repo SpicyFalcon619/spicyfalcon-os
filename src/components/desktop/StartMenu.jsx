@@ -9,7 +9,7 @@ import { launch, openItem } from '../../lib/launch';
 import { shutDown } from '../../lib/power';
 import { Items } from '../shared/Menu';
 
-const FOLDER = '/assets/icons/w7/folder.svg';
+const FOLDER = '/assets/icons/w7/folder.png';
 const all = Object.entries(APPS).filter(([, a]) => a.menu);
 const TREE = [
   ...all.filter(([, a]) => a.menu === 'root').map(([id]) => id).sort((a, b) => APPS[a].title.localeCompare(APPS[b].title)),
@@ -51,10 +51,10 @@ const StartMenu = () => {
   const small = (id, pad = 0) => <button key={id} type="button" className="sitem small" style={{ paddingLeft: 6 + pad }} onClick={() => go(() => launch(id))}><img src={APPS[id].icon} alt="" /><span className="clip">{APPS[id].title}</span></button>;
   const place = (path) => () => launch('explorer', { path });
   const right = [
-    [username, place('user'), '/assets/icons/w7/user.svg'], ['Documents', place('documents'), '/assets/icons/w7/documents.svg'], ['Pictures', place('pictures'), '/assets/icons/w7/pictures.svg'], ['Music', place('music'), '/assets/icons/w7/music-folder.svg'], null,
-    ['My Projects', place('projects'), '/assets/icons/w7/folder-open.svg'], ['Games', place('games'), '/assets/icons/chess.png'], ['Computer', place('computer'), '/assets/icons/computer.png'], null,
+    [username, place('user'), '/assets/icons/w7/user.png'], ['Documents', place('documents'), '/assets/icons/w7/documents.png'], ['Pictures', place('pictures'), '/assets/icons/w7/pictures.png'], ['Music', place('music'), '/assets/icons/w7/music-folder.png'], null,
+    ['My Projects', place('projects'), '/assets/icons/w7/folder-open.png'], ['Games', place('games'), '/assets/icons/games.png'], ['Computer', place('computer'), '/assets/icons/computer.png'], null,
     ['Control Panel', () => launch('control-panel'), '/assets/icons/control-panel.png'], ['GitHub', () => window.open(portfolioData.personal.github, '_blank', 'noopener'), '/assets/icons/network.png'], ['LinkedIn', () => window.open(portfolioData.personal.linkedin, '_blank', 'noopener'), '/assets/icons/network.png'],
-    ['Help and Support', () => launch('ie', { url: 'spicy://help' }), '/assets/icons/w7/help.svg'],
+    ['Help and Support', () => launch('ie', { url: 'spicy://help' }), '/assets/icons/w7/help.png'],
   ];
   let last = null;
 

@@ -17,7 +17,6 @@
 .konami small { font-size: 18px; background: #000; padding: 4px 10px; margin-top: 12px; }
 @keyframes rainbow { from { color: hsl(0 100% 65%); } 33% { color: hsl(120 100% 65%); } 66% { color: hsl(240 100% 72%); } to { color: hsl(360 100% 65%); } }
 .doge span { position: absolute; font-family: 'Comic Sans MS', 'Comic Neue', cursive; text-shadow: 0 0 3px rgba(255,255,255,.55); opacity: 0; animation: pop .25s forwards; }
-.shiba { position: absolute; bottom: 30px; right: 8%; width: min(320px, 28vw); animation: rise .5s ease-out; filter: drop-shadow(0 6px 14px rgba(0,0,0,.4)); }
 @keyframes pop { from { opacity: 0; scale: .3; } to { opacity: 1; scale: 1; } }
 .dance-solo { animation: solo .87s ease-in-out infinite !important; }
 .dance .win:not(.min) { animation: wild .43s ease-in-out infinite !important; }

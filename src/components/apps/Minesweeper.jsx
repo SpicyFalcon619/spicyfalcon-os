@@ -73,7 +73,7 @@ const Minesweeper = ({ windowData }) => {
           })}
         </div>
       </div>
-      <div className="mine-foot"><span><img src="/assets/icons/w7/exe.svg" alt="" hidden /><svg width="24" height="24" viewBox="-12 -12 24 24"><circle r="10" fill="#f8f8f2" stroke="#556" strokeWidth="2" /><path d="M0-6V0L4 3" stroke="#223" strokeWidth="1.800" fill="none" /></svg><b>{secs}</b></span><span><b>{mines - g.flag.size}</b><svg width="24" height="24" viewBox="-10 -10 20 20"><path d="M0-9V9M-9 0H9M-6-6L6 6M6-6L-6 6" stroke="#dfe6ee" strokeWidth="1.800" /><circle r="6" fill="#222" stroke="#99a" /></svg></span></div>
+      <div className="mine-foot"><span><img src="/assets/icons/w7/exe.png" alt="" hidden /><svg width="24" height="24" viewBox="-12 -12 24 24"><circle r="10" fill="#f8f8f2" stroke="#556" strokeWidth="2" /><path d="M0-6V0L4 3" stroke="#223" strokeWidth="1.800" fill="none" /></svg><b>{secs}</b></span><span><b>{mines - g.flag.size}</b><svg width="24" height="24" viewBox="-10 -10 20 20"><path d="M0-9V9M-9 0H9M-6-6L6 6M6-6L-6 6" stroke="#dfe6ee" strokeWidth="1.800" /><circle r="6" fill="#222" stroke="#99a" /></svg></span></div>
     </div>
   );
 };

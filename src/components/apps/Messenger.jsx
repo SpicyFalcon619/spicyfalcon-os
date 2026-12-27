@@ -21,7 +21,7 @@ const FALCON = [
   [/mail|contact|reach|talk/, () => ({ text: `the real me reads mail: ${personal.email}`, link: ['Write an e-mail', () => window.open(`mailto:${personal.email}`)] })],
   [/who|about|you\b.*(do|study)/, () => ({ text: 'CSE undergrad at UIU, into machine learning, AI and data science. off the keyboard: games, Rubik\'s cubes and an Arch setup that is never finished.', link: ['About Me', () => launch('portfolio')] })],
   [/arch|linux|hypr/, () => 'I use Arch, by the way. open the Command Prompt and type neofetch'], [/cube|rubik/, () => ({ text: 'there is one in Games. scramble it, I dare you', link: ['Cube', () => launch('cube')] })],
-  [/gta|vice|leonida/, () => ({ text: 'got the PC version on the desktop. 2 KB, very compressed, looks legit', link: ['GTA_VI_PC_Setup.exe', () => launch('gta')] })],
+  [/gta|vice/, () => ({ text: 'vice city is on the desktop. two discs, one radio, no homework done that year', link: ['GTA Vice City', () => launch('gta')] })],
   [/game|play|bored/, () => ({ text: 'Minesweeper, Solitaire, the Cube, or a falcon that cannot fly straight', link: ['Games', () => launch('explorer', { path: 'games' })] })],
   [/doge|wow/, () => { runEgg('doge'); return 'such message'; }], [/brb|bye|gtg|g2g/, () => 'ok ttyl! *stays online for 6 more hours*'], [/lol|haha|rofl|lmao|xd/, () => pick(['rofl', 'hahaha', 'xD', 'I typed lol with a completely straight face'])],
   [/song|music|listen/, () => ({ text: 'now playing: Monsoon on a Tin Roof', link: ['Play it', () => launch('media-player', { track: 1 })] })], [/sleep|tired|late/, () => 'sleep is for people without a deadline. (go to sleep.)'], [/real|bot|human|auto/, () => 'I am an auto-reply with good manners. the real one is at the e-mail address.'], [/thank|thx|ty\b/, () => 'np :D'],
@@ -32,8 +32,8 @@ const ROBOT = [
 ];
 const BUDDIES = [
   { id: 'falcon', name: 'SpicyFalcon', mood: '~*just one more commit*~', art: '/assets/my-logo.png', status: 'on', hello: 'hey, you found the messenger! ask me about my projects, games, or say hi', brain: FALCON, lost: ['no idea what that means, but it sounds important. try "projects", "resume" or "games"', 'brb, googling that', 'hmm. ask me about Shetu, Nestly or Otium?'] },
-  { id: 'robot', name: 'SmartishRobot', mood: 'ask me anything (please)', art: '/assets/icons/w7/config.svg', status: 'on', hello: 'I am a robot. I know about weather, jokes and homework.', brain: ROBOT, lost: ['Interesting. Do go on.', 'I did not understand, so I will change the subject. Jokes?'] },
-  { id: 'crush', name: '-= ThatPersonFromClass =-', mood: 'away', art: '/assets/icons/battery.png', status: 'away', hello: null, brain: [], lost: ['Auto-message: I am away from my computer. (I can see you are typing.)'] },
+  { id: 'robot', name: 'SmartishRobot', mood: 'ask me anything (please)', art: '/assets/icons/w7/config.png', status: 'on', hello: 'I am a robot. I know about weather, jokes and homework.', brain: ROBOT, lost: ['Interesting. Do go on.', 'I did not understand, so I will change the subject. Jokes?'] },
+  { id: 'crush', name: '-= ThatPersonFromClass =-', mood: 'away', art: '/assets/icons/w7/friend.png', status: 'away', hello: null, brain: [], lost: ['Auto-message: I am away from my computer. (I can see you are typing.)'] },
   { id: 'cousin', name: 'Cousin (good with computers)', mood: 'have u tried restarting', art: '/assets/icons/computer.png', status: 'busy', hello: 'whatever it is, restart it', brain: [[/virus|slow|broken|help|error/, () => 'format it. I will bring the CD on Friday'], [/restart/, () => 'did u really restart or did u just turn off the monitor']], lost: ['did u restart it', 'delete some shortcuts from the desktop, frees up RAM'] },
 ];
 const DOT = { on: '#5cb531', away: '#f0a81c', busy: '#d33a2c' };
@@ -75,7 +75,7 @@ const Messenger = ({ windowData }) => {
   };
   return (
     <div className="msn">
-      <div className="msn-head"><div className="msn-pic"><img src="/assets/icons/battery.png" alt="" /></div><div><b>{me}</b> (Available)<br /><input aria-label="Personal message" defaultValue="Share a quick message" maxLength={60} /></div></div>
+      <div className="msn-head"><div className="msn-pic"><img src="/assets/icons/w7/person.png" alt="" /></div><div><b>{me}</b> (Available)<br /><input aria-label="Personal message" defaultValue="Share a quick message" maxLength={60} /></div></div>
       <div className="msn-body">
         <div className="msn-list"><h3>Favorites ({BUDDIES.length})</h3>{BUDDIES.map((b) => <button key={b.id} type="button" className={who === b.id ? 'on' : ''} onClick={() => setWho(b.id)}><i style={{ background: DOT[b.status] }} /><span className="clip">{b.name}</span></button>)}</div>
         <div className="col grow">

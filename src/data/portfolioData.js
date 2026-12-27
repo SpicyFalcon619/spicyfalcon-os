@@ -80,7 +80,7 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       tags: ['React', 'TypeScript', 'Vite', 'Java', 'Python', 'GitHub Pages'],
       link: 'https://spicyfalcon619.github.io/java-field-guide/',
       extra: 'Grew out of the OOP notes I wrote for classmates. The ML Field Guide is a work in progress and is archived on Zenodo (v0.1.0, DOI 10.5281/zenodo.24795720).',
-      icon: '/assets/icons/education.png'
+      icon: '/assets/icons/w7/book.png'
     },
     {
       id: 'drawer-378',
@@ -108,7 +108,7 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       description: 'An interactive fan guide to an analog-horror series: tape explorer, case files, threaded discussion with votes and moderation, accounts, and a full admin CMS. One async database interface runs on local SQLite or hosted Turso, with unit and Playwright end-to-end tests.',
       tags: ['Next.js', 'TypeScript', 'SQLite', 'Turso', 'Playwright'],
       link: 'https://mandela-catalogue.vercel.app',
-      icon: '/assets/icons/w7/tape.svg'
+      icon: '/assets/icons/w7/tape.png'
     },
     {
       id: 'wastopia',

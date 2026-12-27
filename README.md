@@ -78,4 +78,4 @@ public/          icons, wallpapers, album covers, resume.pdf
 
 ## Credits
 
-The Windows 7 look is a tribute; Windows, its logo and its icons belong to Microsoft, and this project is not connected to Microsoft. GTA is a trademark of Take-Two; the setup on the desktop is a joke and installs nothing. Music in the player belongs to its artists.
+The Windows 7 look is a tribute; Windows, its logo and its icons belong to Microsoft, and this project is not connected to Microsoft. The icons are the real ones and stay the property of their owners: Microsoft for Windows, Adobe for the PDF file, Spotify for its logo. Grand Theft Auto: Vice City and its icon belong to Rockstar Games and Take-Two; the setup on the desktop is a joke and installs nothing. Music in the player belongs to its artists.

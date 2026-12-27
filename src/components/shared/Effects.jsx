@@ -61,12 +61,6 @@ const Doge = ({ done }) => {
   return (
     <div className="fx pass doge">
       {at.map((p, i) => <span key={p.w} style={{ left: `${p.x}%`, top: `${p.y}%`, color: p.c, fontSize: p.s, rotate: `${p.r}deg`, animationDelay: `${i * 0.48}s` }}>{p.w}</span>)}
-      <svg viewBox="0 0 200 190" className="shiba" aria-hidden="true">
-        <path d="M36 70L30 14q22 6 38 30 32-10 64 0 16-24 38-30l-6 56q22 40 2 78-24 36-66 36t-66-36q-20-38 2-78z" fill="#e0a458" /><path d="M34 60l-1-36q14 8 24 24zM166 60l1-36q-14 8-24 24z" fill="#8a5a2b" />
-        <path d="M100 100q-44-6-58 24 4 50 58 54 54-4 58-54-14-30-58-24z" fill="#fff3dc" /><path d="M58 82q12-12 26 0M116 82q14-12 26 0" stroke="#fff3dc" strokeWidth="9" fill="none" strokeLinecap="round" />
-        <ellipse cx="74" cy="98" rx="8" ry="7" fill="#2a1a10" /><ellipse cx="128" cy="98" rx="8" ry="7" fill="#2a1a10" /><circle cx="78" cy="96" r="2.500" fill="#fff" /><circle cx="132" cy="96" r="2.500" fill="#fff" />
-        <path d="M88 122q12-8 26 0-4 12-13 13-9-1-13-13z" fill="#2a1a10" /><path d="M101 135v10q-12 12-26 4M101 145q12 12 28 2" stroke="#2a1a10" strokeWidth="4" fill="none" strokeLinecap="round" />
-      </svg>
     </div>
   );
 };
@@ -124,7 +118,7 @@ const Apocalypse = ({ done }) => {
 
 const Creeper = ({ done }) => {
   useEffect(() => { play('creeper'); const t = setTimeout(() => play('boom'), 1500); return () => clearTimeout(t); }, []);
-  useTimer(2600, () => { done(); useDesktopStore.getState().notify({ title: 'Creeper', text: 'That is a very nice desktop you have there. It would be a shame if something happened to it.', icon: '/assets/icons/w7/warning.svg' }); });
+  useTimer(2600, () => { done(); useDesktopStore.getState().notify({ title: 'Creeper', text: 'That is a very nice desktop you have there. It would be a shame if something happened to it.', icon: '/assets/icons/w7/warning.png' }); });
   const face = ['........', '........', '.XX..XX.', '.XX..XX.', '...XX...', '..XXXX..', '..XXXX..', '..X..X..'];
   return <div className="fx pass creeper"><svg viewBox="0 0 8 8" width="300" height="300" shapeRendering="crispEdges">{face.flatMap((row, y) => [...row].map((c, x) => <rect key={`${x}${y}`} x={x} y={y} width="1.020" height="1.020" fill={c === 'X' ? '#0b130b' : ['#5bab43', '#4b9636', '#6fbf55', '#3f842d'][(x * 7 + y * 13) % 4]} />))}</svg></div>;
 };
@@ -149,7 +143,7 @@ const Tape = ({ done }) => {
     draw();
     return () => cancelAnimationFrame(raf);
   }, []);
-  useEffect(() => { if (step === 6) { done(); play('ding'); useDesktopStore.getState().notify({ title: 'tape_04 has ended', text: 'I built a whole guide to this kind of horror: the Mandela Catalogue Field Guide.', icon: '/assets/icons/w7/tape.svg', stay: 14000, onClick: () => openItem({ name: 'Mandela Catalogue Field Guide', icon: '/assets/icons/w7/tape.svg', project: 'mandela-catalogue' }) }); } }, [step, done]);
+  useEffect(() => { if (step === 6) { done(); play('ding'); useDesktopStore.getState().notify({ title: 'tape_04 has ended', text: 'I built a whole guide to this kind of horror: the Mandela Catalogue Field Guide.', icon: '/assets/icons/w7/tape.png', stay: 14000, onClick: () => openItem({ name: 'Mandela Catalogue Field Guide', icon: '/assets/icons/w7/tape.png', project: 'mandela-catalogue' }) }); } }, [step, done]);
   const [head, body] = LINES[Math.min(step, 5)];
   return <div className="fx tape"><canvas ref={ref} width="160" height="100" /><div className="tape-text"><b>{head}</b><p>{body}</p></div><span className="tape-osd">{step ? 'SP 0:00:' : 'PLAY 0:00:'}{String(step * 3 + 4).padStart(2, '0')}</span><small>Esc to stop the tape</small></div>;
 };

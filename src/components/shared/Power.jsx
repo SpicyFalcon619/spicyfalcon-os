@@ -3,17 +3,7 @@ import useDesktopStore from '../../store/useDesktopStore';
 import useConfigStore from '../../store/useConfigStore';
 import { play, whenAudible } from '../../lib/sounds';
 
-export const Flag = ({ size = 120 }) => (
-  <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">
-    <defs>
-      {[['r', '#ffb18a', '#f04e23', '#b52b0c'], ['g', '#dcf59a', '#7fba28', '#3d7d12'], ['b', '#a8e2ff', '#2a9be3', '#0b4fa0'], ['y', '#fff1a0', '#fdc21c', '#e08a00']].map(([id, a, b, c]) => (
-        <radialGradient key={id} id={`fl-${id}`} cx=".45" cy=".35" r=".85"><stop offset="0" stopColor={a} /><stop offset=".55" stopColor={b} /><stop offset="1" stopColor={c} /></radialGradient>
-      ))}
-    </defs>
-    <path d="M20 17Q34 8 49 17L43 45Q29 37 13 45z" fill="url(#fl-r)" /><path d="M53 19Q67 28 85 20L78 48Q62 55 47 47z" fill="url(#fl-g)" />
-    <path d="M12 50Q28 42 42 50L36 78Q22 70 5 78z" fill="url(#fl-b)" /><path d="M46 52Q61 60 77 53L70 81Q54 88 40 80z" fill="url(#fl-y)" />
-  </svg>
-);
+export const Flag = ({ size = 96 }) => <img src="/assets/icons/w7/flag.png" width={size} height={size} alt="" />;
 
 const Boot = () => (
   <>

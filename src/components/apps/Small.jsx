@@ -5,9 +5,9 @@ import { find } from '../../store/useEggStore';
 import { message, openItem } from '../../lib/launch';
 import { play } from '../../lib/sounds';
 
-/* ---------- The setup everybody was waiting for ---------- */
+/* ---------- The game on every PC, installed from two discs ---------- */
 const STEPS = {
-  gta: ['Extracting Leonida...', 'Copying Vice City (1 of 4,096 neon signs)', 'Installing alligators', 'Installing the radio, skipping the songs you know', 'Teaching the traffic to be worse than Dhaka', 'Waiting for a trailer about a trailer', 'Waiting for a PC release date', 'Still waiting for a PC release date'],
+  gta: ['Copying files from Disc 1', 'Turning the calendar back to 1986', 'Plugging in the neon signs', 'Tuning the car radio', 'Ironing the shirt with the palm trees', 'Copying files from Disc 2', 'Parking a motorbike where you will forget it', 'Hiding the packages'],
   ram: ['Contacting download-more-ram server...', 'Downloading DDR3 (it is 2010)', 'Unzipping 4 GB', 'Pushing it into the slot, gently', 'Blowing on the contacts'],
 };
 export const Gta = ({ windowData }) => {
@@ -15,27 +15,35 @@ export const Gta = ({ windowData }) => {
   const [page, setPage] = useState(ram ? 2 : 0);
   const [yes, setYes] = useState(false);
   const [pct, setPct] = useState(0);
-  const cap = ram ? 100 : 99;
+  const [disc, setDisc] = useState(1);
+  const cap = ram || disc === 2 ? 100 : 58; // then it wants the other disc
   const list = STEPS[ram ? 'ram' : 'gta'];
-  useEffect(() => { if (page !== 2) return undefined; const t = setInterval(() => setPct((p) => Math.min(cap, p + (ram ? 2 : p > 90 ? 0.4 : 1.1))), 110); return () => clearInterval(t); }, [page, cap, ram]);
+  useEffect(() => { if (page !== 2) return undefined; const t = setInterval(() => setPct((p) => Math.min(cap, p + (ram ? 2 : 1.6))), 110); return () => clearInterval(t); }, [page, cap, ram]);
   const full = pct >= cap;
-  useEffect(() => { if (full && page === 2) { if (!ram) find('gta'); play(ram ? 'ding' : 'error'); if (ram) setPage(3); } }, [full, page, ram]);
+  useEffect(() => { if (full && page === 2) { play('ding'); if (cap === 100) setPage(3); } }, [full, page, cap]);
   const close = () => useWindowStore.getState().closeWindow(windowData.id);
-  const cancel = async () => { if (await message({ title: 'Exit Setup', icon: 'question', text: 'Setup is not complete. You have waited thirteen years.\n\nStop now?', buttons: ['Yes', 'No'] }) === 'Yes') close(); };
+  const cancel = async () => { if (await message({ title: 'Exit Setup', icon: 'question', text: 'Setup is not complete. The homework can wait, it always has.\n\nStop now?', buttons: ['Yes', 'No'] }) === 'Yes') close(); };
+  const finish = async () => {
+    close();
+    if (ram) return;
+    find('gta');
+    while (await message({ title: 'GTA Vice City', icon: 'error', main: 'Please insert the Play disc', text: 'It is in the case. The case is at your cousin\'s house. It has been there since 2006.\n\nThe cheat codes still work, though. Type one on the desktop.', buttons: ['Retry', 'Cancel'] }) === 'Retry');
+  };
   return (
     <div className="col" style={{ height: '100%', background: '#f0f0f0' }}>
       <div className="row grow" style={{ alignItems: 'stretch', background: '#fff' }}>
-        <div className={`setup-art${ram ? ' ram' : ''}`}>{ram ? <svg viewBox="0 0 60 150" width="70"><rect x="14" y="8" width="32" height="134" rx="2" fill="#1f7a3d" stroke="#0d4420" />{[16, 46, 76, 106].map((y) => <rect key={y} x="20" y={y} width="20" height="22" fill="#1b1d22" />)}<path d="M46 12h5v126h-5" fill="#e6c34a" /></svg> : <svg viewBox="0 0 150 300" preserveAspectRatio="xMidYMax slice"><circle cx="75" cy="150" r="46" fill="#ffd36e" /><g fill="#5b1d6e"><path d="M0 200h150v100H0z" /><path d="M18 200v-44h20v44M46 200v-70h16v70M96 200v-58h22v58M124 200v-30h16v30" /></g><path d="M30 300q8-90-4-150" stroke="#2a0d3d" strokeWidth="7" fill="none" /><path d="M26 150q-30-14-40 12 22-14 40-12zM26 150q4-34 36-30-26 8-36 30zM26 150q30-8 38 20-16-18-38-20zM26 150q-16-28-38-20 26 2 38 20z" fill="#2a0d3d" />{[214, 228, 246, 268].map((y, i) => <path key={y} d={`M${30 + i * 5} ${y}h${70 - i * 12}`} stroke="#ff7ab8" strokeWidth="3" opacity=".7" />)}</svg>}{!ram && <b>VI</b>}</div>
+        <div className={`setup-art${ram ? ' ram' : ''}`}><img src={ram ? '/assets/icons/device-manager.png' : '/assets/icons/w7/gta.png'} alt="" /></div>
         <div className="grow" style={{ padding: '18px 20px', overflow: 'auto', lineHeight: 1.5 }}>
-          {page === 0 && <><h1 style={{ fontSize: 18, color: '#039', marginBottom: 12 }}>Welcome to the GTA VI (PC) Setup</h1><p>This will install a game that came out on consoles on 19 November 2026 and has not been announced for PC.</p><br /><p>File size: 2 KB. Publisher: unknown. Everything looks fine.</p><br /><p>It is recommended that you close all other applications, and lower all your expectations.</p></>}
-          {page === 1 && <><h1 style={{ fontSize: 16, color: '#039', marginBottom: 8 }}>License Agreement</h1><div className="text field" style={{ height: 150, overflow: 'auto', padding: 8, whiteSpace: 'pre-line' }}>{`1. You agree that nobody has ever read one of these.\n\n2. You will not drive on the pavement. In the game you will.\n\n3. You accept that you will ignore the story for 60 hours and play tennis.\n\n4. If this file claims to be a PC version before the makers say there is one, it is not a PC version. That goes for the real internet too.\n\n5. This is a joke on a portfolio. It has nothing to do with Rockstar Games or Take-Two, and it installs nothing.`}</div><label className="check" style={{ marginTop: 10 }}><input type="checkbox" checked={yes} onChange={(e) => setYes(e.target.checked)} />I accept the terms, unread</label></>}
-          {page === 2 && <><h1 style={{ fontSize: 16, color: '#039', marginBottom: 14 }}>{ram ? 'Downloading more RAM' : 'Installing'}</h1><p>{list[Math.min(list.length - 1, Math.floor((pct / cap) * (list.length - 0.01)))]}</p><div className="progress" style={{ margin: '8px 0 10px' }}><i style={{ width: `${pct}%` }} /></div><p style={{ color: '#555' }}>{Math.floor(pct)}% complete. Time remaining: {full ? 'nobody knows' : ram ? 'a few seconds' : `${Math.ceil(100 - pct)} minutes, then ${Math.ceil(pct * 7)} minutes, then 5 seconds`}</p>{full && !ram && <p style={{ marginTop: 14 }}><b>99%.</b> It will stay here until there is a PC version. This is the most accurate progress bar on this computer.</p>}</>}
-          {page === 3 && <><h1 style={{ fontSize: 16, color: '#039', marginBottom: 14 }}>16 GB of RAM installed</h1><p>Your computer now has 32 GB of RAM, of which 16 GB are imaginary.</p><br /><p>Three browser tabs have already taken it.</p></>}
+          {page === 0 && <><h1 style={{ fontSize: 18, color: '#039', marginBottom: 12 }}>Welcome to the GTA Vice City Setup</h1><p>This will install the game that every PC in the family had, whether the family knew it or not.</p><br /><p>You need two discs, 915 MB of free space, and nobody else waiting for the computer.</p><br /><p>It is recommended that you close all other applications before continuing.</p></>}
+          {page === 1 && <><h1 style={{ fontSize: 16, color: '#039', marginBottom: 8 }}>License Agreement</h1><div className="text field" style={{ height: 150, overflow: 'auto', padding: 8, whiteSpace: 'pre-line' }}>{`1. You agree that nobody has ever read one of these.\n\n2. You will not drive on the pavement. In the game you will.\n\n3. You accept that you will ignore the story and drive around listening to the radio.\n\n4. You will finish one mission with the toy helicopter, or you will not, and you will remember it either way.\n\n5. This is a joke on a portfolio. It has nothing to do with Rockstar Games or Take-Two, and it installs nothing.`}</div><label className="check" style={{ marginTop: 10 }}><input type="checkbox" checked={yes} onChange={(e) => setYes(e.target.checked)} />I accept the terms, unread</label></>}
+          {page === 2 && <><h1 style={{ fontSize: 16, color: '#039', marginBottom: 14 }}>{ram ? 'Downloading more RAM' : 'Installing'}</h1><p>{list[Math.min(list.length - 1, Math.floor((pct / cap) * (list.length - 0.01)))]}</p><div className="progress" style={{ margin: '8px 0 10px' }}><i style={{ width: `${pct}%` }} /></div><p style={{ color: '#555' }}>{Math.floor(pct)}% complete. Time remaining: {full ? 'until you find the disc' : ram ? 'a few seconds' : `${Math.ceil(100 - pct)} minutes, then ${Math.ceil(pct * 7)} minutes, then 5 seconds`}</p>{full && !ram && disc === 1 && <div style={{ marginTop: 16 }}><p><b>Please insert Disc 2</b> into drive D: to continue.</p><button type="button" className="btn default" style={{ marginTop: 10 }} onClick={() => { play('connect'); setDisc(2); }}>Insert Disc 2</button></div>}</>}
+          {page === 3 && ram && <><h1 style={{ fontSize: 16, color: '#039', marginBottom: 14 }}>16 GB of RAM installed</h1><p>Your computer now has 32 GB of RAM, of which 16 GB are imaginary.</p><br /><p>Three browser tabs have already taken it.</p></>}
+          {page === 3 && !ram && <><h1 style={{ fontSize: 16, color: '#039', marginBottom: 14 }}>Setup is complete</h1><p>GTA Vice City has been installed on your computer.</p><br /><p>Click Finish to play.</p></>}
         </div>
       </div>
       <div className="row" style={{ gap: 7, padding: 10, justifyContent: 'flex-end', borderTop: '1px solid #dfdfdf' }}>
         {page < 2 && <><button type="button" className="btn" disabled={!page} onClick={() => setPage(0)}>&lt; Back</button><button type="button" className="btn default" disabled={page === 1 && !yes} onClick={() => setPage(page + 1)}>{page ? 'Install' : 'Next >'}</button></>}
-        <button type="button" className="btn" onClick={page === 3 ? close : cancel}>{page === 3 ? 'Finish' : 'Cancel'}</button>
+        <button type="button" className="btn" onClick={page === 3 ? finish : cancel}>{page === 3 ? 'Finish' : 'Cancel'}</button>
       </div>
     </div>
   );
@@ -81,7 +89,7 @@ export const Defrag = () => {
     if (!on) return undefined;
     const t = setInterval(() => {
       const i = cur.current;
-      if (i >= N) { setOn(false); play('ding'); useDesktopStore.getState().notify({ title: 'Disk Defragmenter', text: 'Finished. Nothing is faster, but you feel better.', icon: '/assets/icons/w7/defrag.svg' }); return; }
+      if (i >= N) { setOn(false); play('ding'); useDesktopStore.getState().notify({ title: 'Disk Defragmenter', text: 'Finished. Nothing is faster, but you feel better.', icon: '/assets/icons/w7/defrag.png' }); return; }
       setMap((m) => { const n = [...m]; for (let k = i; k < i + 3 && k < N; k++) { if (n[k] === 3) continue; let j = n.length - 1; while (j > k && (n[j] === 0 || n[j] === 3)) j--; if (n[k] === 0 && j > k) { n[k] = 4; n[j] = 0; } else if (n[k]) n[k] = 4; } return n; });
       if (i % 9 === 0) play('card');
       cur.current = i + 3; setPos(i + 3);

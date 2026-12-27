@@ -14,7 +14,7 @@ const useEggStore = create(persist((set, get) => ({
     setTimeout(() => {
       play('achievement');
       useDesktopStore.getState().notify({
-        title: egg.name, icon: '/assets/icons/w7/trophy.svg', app: 'achievements',
+        title: egg.name, icon: '/assets/icons/w7/trophy.png', app: 'achievements',
         text: n === EGGS.length ? 'That was the last one. You found every hidden thing on this PC.' : `Hidden thing ${n} of ${EGGS.length}. Click to see the list.`,
       });
     }, 900);
