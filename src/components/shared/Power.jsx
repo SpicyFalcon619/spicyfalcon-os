@@ -9,7 +9,7 @@ const Boot = () => (
   <>
     <div className="boot-lights">
       {[['l-r', '#ff5a2a'], ['l-g', '#86d12a'], ['l-b', '#2fa4ff'], ['l-y', '#ffcf2e']].map(([name, c]) => <i key={name} style={{ animationName: name, background: `radial-gradient(circle, #fff, ${c} 32%, transparent 70%)` }} />)}
-      <div className="flag"><Flag /></div>
+      <div className="flag"><img src="/assets/my-logo.png" alt="" /></div>
     </div>
     <div style={{ fontSize: 21, fontWeight: 300 }}>Starting SpicyFalcon OS</div>
     <div style={{ marginTop: 60, fontSize: 12, color: '#8a8a8a' }}>A tribute to 2009</div>
