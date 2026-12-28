@@ -69,7 +69,7 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       tags: ['C#', 'WinUI 3', 'Python', '.NET 10', 'Windows'],
       link: 'https://otium-library.vercel.app',
       repoLink: 'https://github.com/otium-library/otium',
-      extra: 'In the Microsoft Store as Otium Library. Open source, now developed together with a friend.',
+      extra: 'In the Microsoft Store as Otium Library. Open source. Started alone, now working as a team.',
       icon: '/assets/icons/otium.png'
     },
     {
