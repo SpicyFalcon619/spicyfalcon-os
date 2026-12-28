@@ -26,5 +26,10 @@ export const EGGS = [
   { id: 'threeam', name: 'Just one more commit', hint: 'Be here between three and four in the morning.' },
   { id: 'sticky', name: 'Leave the Shift key alone', hint: 'Press the key that ruined every game, again and again.' },
   { id: 'nomouse', name: 'Look, no mouse', hint: 'F1 has a list. Use eight of them.' },
+  { id: 'palm', name: 'The city is yours', hint: 'Do five jobs in Palm City.' },
+  { id: 'tapes', name: 'Be kind, rewind', hint: 'Ten cassettes are hidden in Palm City. Look at the beach.' },
+  { id: 'yeti', name: 'Lunch', hint: 'Ski below 1000 metres. Something is hungry.' },
+  { id: 'deal11982', name: 'The impossible deal', hint: 'One FreeCell number has never been solved. It is below 12,000.' },
+  { id: 'moon', name: 'Shoot the moon', hint: 'In Hearts, take everything nobody wants.' },
   { id: 'recycler', name: 'You earned 0 tokens', hint: 'Recycle everything.' },
 ];

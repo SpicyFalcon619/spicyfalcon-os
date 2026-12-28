@@ -29,6 +29,7 @@ const useWindowStore = create((set, get) => ({
 
   showBSOD: false,
   showMatrix: false,
+  saver: null, // the screen saver that is on now
   triggerBSOD: () => { play('error'); set({ showBSOD: true }); },
   hideBSOD: () => set({ showBSOD: false }),
   triggerMatrix: () => set({ showMatrix: true }),

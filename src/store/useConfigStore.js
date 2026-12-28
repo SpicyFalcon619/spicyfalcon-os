@@ -25,6 +25,8 @@ const useConfigStore = create(
       systemSounds: true,
       mix: {},           // Volume Mixer: { player: { volume, muted } }
       stickyKeys: false,
+      saver: 'bubbles',
+      saverWait: 10,     // minutes
       gadgets: [],
       note: null,
 

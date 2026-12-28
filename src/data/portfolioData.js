@@ -142,7 +142,7 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       id: 'spicyfalcon-os',
       name: 'spicyfalcon-os',
       type: 'OS Simulation',
-      description: 'This site: a Windows 7 desktop rebuilt in the browser, with Aero glass, Snap, Shake and Flip 3D, working programs (Explorer, Paint, Solitaire, Minesweeper, a media player, a command prompt), a small web of its own from about 2010, and 27 hidden things.',
+      description: 'This site: a Windows 7 desktop rebuilt in the browser, with Aero glass, Snap, Shake and Flip 3D, working programs (Explorer, Paint, a media player, a command prompt), fourteen games, a small web of its own from about 2010, and 32 hidden things.',
       tags: ['React', 'Zustand', 'Web Audio', 'Vite'],
       link: 'https://spicyfalcon-os.vercel.app',
       icon: '/assets/icons/computer.png'

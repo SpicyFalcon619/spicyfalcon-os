@@ -644,8 +644,9 @@ T('gta', async (p) => {
   ok('gta', await found(p, 'gta'));
   await pic(p, 'gta3');
   await p.getByRole('button', { name: 'Retry' }).click();
-  await sleep(500);
-  await p.getByRole('button', { name: 'Cancel' }).last().click();
+  await p.getByRole('button', { name: 'Play Palm City' }).last().click();
+  ok('the other disc starts', await seen(p.getByLabel(/^Palm City, a driving game/)));
+  await win(p, 'Palm City').locator('.key.x').click();
   await sleep(400);
   ok('gta closes', await gone(p.locator('.win')));
   await p.mouse.click(900, 600);
@@ -653,6 +654,190 @@ T('gta', async (p) => {
   await sleep(500);
   await pic(p, 'cheat');
 });
+/* ---------- The games folder. window.stage looks into the ones that draw on a canvas ---------- */
+const look = (p) => p.evaluate(() => window.stage.look());
+const stage = (p, f, arg) => p.waitForFunction(f, arg, { timeout: 25000 }).then(() => true, () => false);
+
+T('freecell', async (p) => {
+  await run(p, 'freecell');
+  const w = win(p, 'FreeCell');
+  ok('52 cards', await soon(async () => (await w.locator('.card').count()) === 52));
+  const number = w.getByLabel('Game #');
+  await number.fill('1');
+  await w.getByRole('button', { name: 'Deal' }).click();
+  ok('game 1 starts with the jack of diamonds', await soon(async () => (await w.locator('.slot.tall .card').first().getAttribute('aria-label')) === 'Jack of diamonds'));
+  await w.locator('.slot.tall').first().locator('.card').last().dblclick();
+  ok('double-click finds a place', await soon(async () => (await w.locator('.slot.tall').first().locator('.card').count()) === 6));
+  await p.keyboard.press('Control+z');
+  ok('undo', await soon(async () => (await w.locator('.slot.tall').first().locator('.card').count()) === 7));
+  const card = await still(w.locator('.slot.tall').nth(1).locator('.card').last());
+  const cell = await still(w.locator('[data-to="cell:2"]'));
+  await p.mouse.move(card.x + 20, card.y + 40);
+  await p.mouse.down();
+  await p.mouse.move(cell.x + 20, cell.y + 40, { steps: 8 });
+  await p.mouse.up();
+  ok('dragging', await seen(w.locator('[data-to="cell:2"] .card')));
+  await pic(p, 'freecell');
+  await number.fill('11982');
+  await number.press('Enter');
+  ok('the impossible deal', await found(p, 'deal11982'));
+});
+T('spider', async (p) => {
+  await run(p, 'spider');
+  const w = win(p, 'Spider Solitaire');
+  ok('spider deals', await soon(async () => (await w.locator('.slot.tall .card').count()) === 54));
+  await p.keyboard.press('h');
+  ok('spider hint', await seen(w.locator('.glow')));
+  await p.keyboard.press('d');
+  ok('ten more', await soon(async () => (await w.locator('.slot.tall .card').count()) === 64));
+  await p.keyboard.press('Control+z');
+  ok('spider undo', await soon(async () => (await w.locator('.slot.tall .card').count()) === 54));
+});
+T('hearts', async (p) => {
+  await run(p, 'hearts');
+  const w = win(p, 'Hearts');
+  for (const i of [0, 4, 9]) await w.locator('.h-card').nth(i).click();
+  await w.getByRole('button', { name: 'Pass left' }).click();
+  ok('three new cards', await seen(w.getByText(/^You got /)));
+  for (let n = 0; n < 3; n++) {
+    ok(`my turn ${n + 1}`, await seen(w.locator('.h-name.bottom.on'), 15000));
+    await w.locator('.h-card:not(.no)').first().click();
+    ok(`played ${n + 1}`, await soon(async () => (await w.locator('.h-card').count()) === 12 - n));
+  }
+  await pic(p, 'hearts');
+});
+T('chess', async (p) => {
+  await run(p, 'chess');
+  const w = win(p, 'Chess');
+  await w.getByLabel('e2, white pawn').click();
+  ok('two squares to go to', await soon(async () => (await w.locator('.sq.goal').count()) === 2));
+  await w.getByLabel('e4', { exact: true }).click();
+  ok('the computer answers', await soon(async () => (await w.locator('.chess-side li span').nth(1).textContent()) !== '' && (await w.getByText('Your move').count()) === 1, 15000));
+  await pic(p, 'chess');
+  await p.keyboard.press('Control+z');
+  ok('chess undo', await seen(w.getByLabel('e2, white pawn')));
+  await w.locator('.menubar button', { hasText: 'Game' }).first().click();
+  await p.getByText('New game as Black').click();
+  ok('as Black it starts', await soon(async () => (await w.locator('.chess-side li span').first().textContent().catch(() => '')) !== '', 15000));
+});
+T('tiles', async (p) => {
+  await run(p, 'mahjong');
+  const w = win(p, 'Mahjong');
+  ok('144 tiles', await soon(async () => (await w.locator('.mj-tile').count()) === 144));
+  await p.keyboard.press('h');
+  await w.locator('.mj-tile.glow').first().waitFor();
+  const two = await w.locator('.mj-tile.glow').evaluateAll((l) => l.map((n) => [...n.parentElement.children].indexOf(n)));
+  for (const i of two) await w.locator('.mj-tile').nth(i).evaluate((n) => n.click());
+  ok('a pair leaves', await soon(async () => (await w.locator('.mj-tile').count()) === 142));
+  await pic(p, 'mahjong');
+  await w.locator('.key.x').click();
+  await run(p, 'pairs');
+  const g = win(p, 'Pairs');
+  await g.locator('.pair').first().waitFor();
+  // Turn all of them over once, then remember
+  const names = [];
+  for (let i = 0; i < 20; i++) { const c = g.locator('.pair').nth(i); await c.click(); names.push(await c.getAttribute('aria-label')); }
+  for (let i = 0; i < 20; i++) {
+    const j = names.indexOf(names[i], i + 1);
+    if (j < 0 || (await g.locator('.pair.done').evaluateAll((l, k) => l.includes(document.querySelectorAll('.pair')[k]), i))) continue;
+    await gone(g.locator('.pair.up:not(.done)'));
+    await g.locator('.pair').nth(i).click();
+    await g.locator('.pair').nth(j).click();
+  }
+  ok('all pairs', await soon(async () => (await g.locator('.pair.done').count()) === 20));
+  ok('mission passed', await found(p, 'mission'));
+  await p.getByRole('button', { name: 'Close', exact: true }).last().click();
+  await run(p, 'scores');
+  ok('statistics know it', await seen(win(p, 'Game Statistics').getByText(/^Beginner: \d+ tries$/)));
+});
+T('pinball', async (p) => {
+  await run(p, 'pinball');
+  ok('the ball waits', await stage(p, () => window.stage?.look().inLane));
+  await p.keyboard.down('Space');
+  await sleep(900);
+  await p.keyboard.up('Space');
+  ok('launched', await stage(p, () => !window.stage.look().inLane));
+  for (let i = 0; i < 80 && !(await look(p)).score; i++) { await p.keyboard.press(i % 2 ? 'z' : '/', { delay: 60 }); await sleep(40); }
+  ok('it scores', (await look(p)).score > 0);
+  await pic(p, 'pinball');
+});
+T('bricks', async (p) => {
+  await run(p, 'bricks');
+  await p.keyboard.press('Space');
+  ok('bricks break', await stage(p, () => window.stage.look().score > 0));
+  await pic(p, 'bricks');
+  await p.evaluate(() => window.stage.clear());
+  ok('next level', await stage(p, () => window.stage.look().level === 1));
+  await p.keyboard.press('Alt+Escape');
+});
+T('ski', async (p) => {
+  await run(p, 'ski');
+  await p.keyboard.press('ArrowDown');
+  ok('downhill', await stage(p, () => window.stage.look().m > 5));
+  await pic(p, 'ski');
+  await p.evaluate(() => window.stage.put({ y: 1010 * 14, down: 0, z: 0 }));
+  for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight');
+  ok('the yeti', await stage(p, () => window.stage.look().mode === 'eaten'));
+  await sleep(700);
+  await pic(p, 'yeti');
+  ok('lunch', await found(p, 'yeti'));
+});
+T('palm', async (p) => {
+  await run(p, 'palm');
+  ok('title', await stage(p, () => window.stage?.look().mode === 'title'));
+  await p.keyboard.press('Enter');
+  await p.keyboard.down('ArrowUp');
+  ok('it drives', await stage(p, () => window.stage.look().speed > 200));
+  await p.keyboard.up('ArrowUp');
+  await pic(p, 'palm');
+  // Five jobs: put the car in the ring, then at the address
+  for (let i = 0; i < 10; i++) {
+    const before = (await look(p)).job;
+    await p.evaluate(() => { const { x, y } = window.stage.goal(); window.stage.put({ x, y, vx: 0, vy: 0 }); });
+    if (!(await stage(p, (b) => window.stage.look().job !== b, before))) break;
+  }
+  ok('five jobs', await found(p, 'palm'));
+  ok('they pay', (await look(p)).cash > 500);
+  for (let i = 0; i < 10; i++) {
+    await p.evaluate((n) => { const { x, y } = window.stage.tapesAt[n]; window.stage.put({ x, y, vx: 0, vy: 0 }); }, i);
+    if (!(await stage(p, (n) => window.stage.look().tapes > n, i))) break;
+  }
+  ok('ten tapes', await found(p, 'tapes'));
+  await p.evaluate(() => window.stage.set({ stars: 3 }));
+  await sleep(1500);
+  await pic(p, 'police');
+  await p.keyboard.type('leavemealone');
+  ok('the old code works', await stage(p, () => window.stage.look().stars === 0));
+  await p.evaluate(() => window.stage.put({ x: -900, y: 300, vx: 0, vy: 0 }));
+  ok('cars do not swim, but you get another one', await stage(p, () => window.stage.look().x > -200 && window.stage.look().health === 100));
+});
+T('savers', async (p) => {
+  await run(p, 'saver');
+  const w = win(p, 'Screen Saver Settings');
+  for (const id of ['mystify', 'pipes']) {
+    await w.locator('select').selectOption(id);
+    await w.getByRole('button', { name: 'Preview' }).click();
+    ok(`${id} runs`, await seen(p.locator(`[data-saver=${id}]`)));
+    await sleep(1800);
+    await pic(p, `saver-${id}`);
+    await p.mouse.move(300, 300);
+    await p.mouse.move(500, 400, { steps: 6 });
+    ok(`${id} stops`, await gone(p.locator('[data-saver]')));
+  }
+  await w.getByRole('button', { name: 'OK' }).click();
+  // Eleven minutes later
+  await p.evaluate(() => { const now = Date.now; Date.now = () => now() + 660000; });
+  ok('it starts by itself', await seen(p.locator('[data-saver=pipes]'), 15000));
+  await sleep(700);
+  await p.keyboard.press('a');
+  ok('a key wakes it', await gone(p.locator('[data-saver]')));
+  await run(p, 'charmap');
+  const c = win(p, 'Character Map');
+  await c.locator('select').selectOption('Bengali');
+  await c.locator('.chars button').first().dblclick();
+  ok('a Bengali letter', await soon(async () => (await c.getByLabel('Characters to copy').inputValue()) === 'অ'));
+});
+
 /* ---------- Sound, keyboard and everything that moves ---------- */
 const level = (p, name) => p.getByRole('slider', { name }).getAttribute('data-level').then(Number);
 // The ding is short. A slow machine can miss it between two frames, so nudge the slider there and back

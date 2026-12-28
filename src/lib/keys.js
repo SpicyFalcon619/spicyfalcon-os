@@ -112,7 +112,7 @@ export const useKeys = () => {
     let alone = false;     // the Windows key went down and nothing else since
     let shifts = [];
     let latched = false;   // Sticky Keys: the next letter is a capital
-    const busy = () => desk().power !== 'on' || wins().showBSOD || wins().showMatrix;
+    const busy = () => desk().power !== 'on' || wins().showBSOD || wins().showMatrix || wins().saver;
 
     const down = (e) => {
       if (busy()) return;

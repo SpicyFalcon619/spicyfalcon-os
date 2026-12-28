@@ -8,6 +8,7 @@ import { portfolioData } from '../../data/portfolioData';
 import { launch, message } from '../../lib/launch';
 import { SOUND_EVENTS, play } from '../../lib/sounds';
 import { shutDown } from '../../lib/power';
+import { SAVERS } from '../../lib/savers';
 import useFx from '../../store/useFx';
 import { Flag } from '../shared/Power';
 
@@ -53,14 +54,14 @@ export const ControlPanel = () => {
 };
 
 export const Personalize = ({ windowData }) => {
-  const { wallpaper, glass, glassStrength, transparency, set } = useConfigStore();
+  const { wallpaper, glass, glassStrength, transparency, saver, set } = useConfigStore();
   const [tab, setTab] = useState(windowData.appData?.tab || 'themes');
   const now = WALLPAPERS.find(([, f]) => wallpaper.includes(f));
   const themes = [
     ...WALLPAPERS.map(([name, f], i) => ({ name: i ? name : 'Windows 7', wall: `/assets/wallpapers/${f}.jpg`, thumb: f, colour: ['116 184 252', '255 156 0', '110 59 161', '152 132 75', '0 70 173', '20 166 0'][i], strength: i ? 48 : 55 })),
     { name: 'Classic teal', wall: '#008080', colour: '85 85 85', strength: 70 }, { name: 'Just black', wall: '#101010', colour: '85 85 85', strength: 80 },
   ];
-  const strip = [['wall', 'Desktop Background', now?.[0] || 'Solid colour', `${W}pictures.png`], ['colour', 'Window Color', GLASS_COLOURS.find(([, c]) => c === glass)?.[0] || 'Custom', `${W}personalize.png`], ['sound', 'Sounds', 'Windows Default', `${W}sounds.png`], ['saver', 'Screen Saver', 'The Matrix', `${W}desktop.png`]];
+  const strip = [['wall', 'Desktop Background', now?.[0] || 'Solid colour', `${W}pictures.png`], ['colour', 'Window Color', GLASS_COLOURS.find(([, c]) => c === glass)?.[0] || 'Custom', `${W}personalize.png`], ['sound', 'Sounds', 'Windows Default', `${W}sounds.png`], ['saver', 'Screen Saver', saver === 'none' ? 'None' : SAVERS[saver]?.[0] || 'The Matrix', `${W}desktop.png`]];
   return (
     <>
       <Top trail={['Personalization']} />
@@ -107,7 +108,7 @@ export const Personalize = ({ windowData }) => {
           </div>
           <div className="row" style={{ justifyContent: 'space-around', padding: '12px 10px', borderTop: '1px solid #d5dfe9', background: '#f7fafd' }}>
             {strip.map(([id, name, value, icon]) => (
-              <button key={id} type="button" className={`cell${tab === id ? ' on' : ''}`} style={{ flexDirection: 'column', alignItems: 'center', gap: 3, padding: '6px 10px', background: 'none' }} onClick={() => (id === 'sound' ? launch('sounds') : id === 'saver' ? useWindowStore.getState().triggerMatrix() : setTab(id))}>
+              <button key={id} type="button" className={`cell${tab === id ? ' on' : ''}`} style={{ flexDirection: 'column', alignItems: 'center', gap: 3, padding: '6px 10px', background: 'none' }} onClick={() => (id === 'sound' ? launch('sounds') : id === 'saver' ? launch('saver') : setTab(id))}>
                 <img src={icon} alt="" width="38" height="38" /><span style={{ color: '#06c' }}>{name}</span><span style={{ color: '#555' }}>{value}</span>
               </button>
             ))}

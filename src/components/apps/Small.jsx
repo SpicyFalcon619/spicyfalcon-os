@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
 import useDesktopStore from '../../store/useDesktopStore';
 import { find } from '../../store/useEggStore';
-import { message, openItem } from '../../lib/launch';
+import { launch, message, openItem } from '../../lib/launch';
 import { play } from '../../lib/sounds';
 
 /* ---------- The game on every PC, installed from two discs ---------- */
@@ -28,7 +28,11 @@ export const Gta = ({ windowData }) => {
     close();
     if (ram) return;
     find('gta');
-    while (await message({ title: 'GTA Vice City', icon: 'error', main: 'Please insert the Play disc', text: 'It is in the case. The case is at your cousin\'s house. It has been there since 2006.\n\nThe cheat codes still work, though. Type one on the desktop.', buttons: ['Retry', 'Cancel'] }) === 'Retry');
+    for (;;) {
+      const a = await message({ title: 'GTA Vice City', icon: 'error', main: 'Please insert the Play disc', text: 'It is in the case. The case is at your cousin\'s house. It has been there since 2006.\n\nThe cheat codes still work, though. Type one on the desktop.\n\nThere is also a home-made game on the same disc: Palm City. Different city, same sunset.', buttons: ['Play Palm City', 'Retry', 'Cancel'], width: 460 });
+      if (a === 'Play Palm City') launch('palm');
+      if (a !== 'Retry') return;
+    }
   };
   return (
     <div className="col" style={{ height: '100%', background: '#f0f0f0' }}>

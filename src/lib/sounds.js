@@ -196,6 +196,7 @@ const SOUNDS = {
   nudge: () => { for (let i = 0; i < 7; i++) note(i % 2 ? 45 : 48, i * 0.055, { len: 0.07, gain: 0.22, kind: 'square' }); },
   card: () => noise(0, { len: 0.05, gain: 0.1, from: 4200, to: 2200, q: 1.2 }),
   sticky: () => { [84, 79, 84, 79].forEach((n, i) => note(n, i * 0.11, { len: 0.1, gain: 0.09, kind: 'square' })); },
+  siren: () => { note(74, 0, { len: 0.42, gain: 0.035, kind: 'soft', to: 81 }); note(81, 0.4, { len: 0.42, gain: 0.035, kind: 'soft', to: 74 }); },
   static: () => noise(0, { len: 1.4, gain: 0.1, from: 3000, to: 1200, q: 0.2 }),
   creeper: () => noise(0, { len: 1.4, gain: 0.2, from: 5200, to: 7600, q: 0.6 }),
   dialup: () => {

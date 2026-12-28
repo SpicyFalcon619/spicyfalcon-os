@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 const page = (load, name) => lazy(() => load().then((m) => ({ default: name ? m[name] : m.default })));
 const settings = () => import('./Settings');
 const tools = () => import('./Tools');
+const extras = () => import('./Extras');
 const small = () => import('./Small');
 const APP = {
   explorer: page(() => import('./Explorer')), ie: page(() => import('./InternetExplorer')), portfolio: page(() => import('./Portfolio')),
@@ -11,6 +12,9 @@ const APP = {
   'media-player': page(() => import('./MediaPlayer')), spicetify: page(() => import('./Spicetify')), messenger: page(() => import('./Messenger')),
   'photo-viewer': page(() => import('./PhotoViewer')), gadgets: page(() => import('../desktop/Gadgets'), 'Gallery'),
   minesweeper: page(() => import('./Minesweeper')), solitaire: page(() => import('./Solitaire')), cube: page(() => import('./Cube')), flappy: page(() => import('./Flappy')),
+  freecell: page(() => import('./FreeCell')), spider: page(() => import('./Spider')), hearts: page(() => import('./Hearts')), chess: page(() => import('./Chess')),
+  mahjong: page(() => import('./Mahjong')), pairs: page(() => import('./Pairs')), pinball: page(() => import('./Pinball')), bricks: page(() => import('./Bricks')),
+  ski: page(() => import('./Ski')), palm: page(() => import('./PalmCity')), scores: page(extras, 'Scores'), charmap: page(extras, 'CharMap'), saver: page(extras, 'SaverSettings'),
   'task-manager': page(() => import('./TaskManager')), 'device-manager': page(() => import('./DeviceManager')),
   'control-panel': page(settings, 'ControlPanel'), personalize: page(settings, 'Personalize'), sounds: page(settings, 'Sounds'), mixer: page(settings, 'Mixer'),
   system: page(settings, 'System'), winver: page(settings, 'Winver'), update: page(settings, 'Update'),

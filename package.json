@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node tests/desktop.mjs"
+    "test": "node tests/rules.mjs && node tests/desktop.mjs"
   },
   "dependencies": {
     "@tabler/icons-react": "^3.44.0",

@@ -33,6 +33,7 @@
 - [The desktop](#the-desktop)
 - [Without the mouse](#without-the-mouse)
 - [The programs](#the-programs)
+- [The games](#the-games)
 - [How it works](#how-it-works)
 - [Run it locally](#run-it-locally)
 - [Tests](#tests)
@@ -62,8 +63,9 @@ It is also an honest engineering exercise: a window manager, a taskbar, a file e
 6. Type a cheat code from a game you know, right on the desktop.
 7. Click the speaker next to the clock and move the slider. Watch the green bar.
 8. Press <kbd>F1</kbd> and put the mouse away.
+9. Open **GTA Vice City**, survive the installer, and drive through **Palm City**.
 
-There are **27 hidden things**. *Start > Games > Hidden Things* keeps count and gives hints. Old habits help.
+There are **32 hidden things**. *Start > Games > Hidden Things* keeps count and gives hints. Old habits help.
 
 ---
 
@@ -76,7 +78,7 @@ There are **27 hidden things**. *Start > Games > Hidden Things* keeps count and 
 | **Start menu** | Search across programs, files and settings, All Programs, Run, shut down, restart, sleep, lock and log off |
 | **Sound** | A volume slider and a Volume Mixer with live level meters: green is what you hear, grey is how loud a program would be with its slider at the top |
 | **Desktop** | Icons you can move, copy, rename and delete, right-click menus, a Recycle Bin, sticky notes, gadgets |
-| **Personalisation** | Themes, wallpapers, glass colours, sound schemes, a screen saver |
+| **Personalisation** | Themes, wallpapers, glass colours, sound schemes, and screen savers: Bubbles, Mystify, 3D Pipes and one from a film |
 
 ![Flip 3D with four open windows](docs/flip3d.jpg)
 
@@ -106,15 +108,36 @@ A web page does not get the Windows key, so <kbd>Ctrl</kbd> + <kbd>Alt</kbd> sta
 | Kind | Programs |
 |---|---|
 | **About me** | About Me, Resume.pdf, My Projects, Task Manager with a GitHub tab |
-| **Everyday** | Explorer, Internet Explorer, Notepad, Paint, Calculator, Photo Viewer, Command Prompt, Control Panel, Device Manager, Messenger |
-| **Music** | Windows Media Player with four tunes written for this desktop, and Spicetify, which plays a Spotify playlist through Spotify's own embed |
-| **Games** | Minesweeper, Solitaire, a 3D cube you can turn, Flappy Falcon |
+| **Everyday** | Explorer, Internet Explorer, Notepad, Paint, Calculator, Photo Viewer, Command Prompt, Control Panel, Device Manager, Character Map, Messenger |
+| **Music** | Windows Media Player with six tunes written for this desktop, and Spicetify, which plays a Spotify playlist through Spotify's own embed |
+| **Games** | Fourteen, listed below |
 
 Messenger answers questions about my projects. The replies are written in advance, and it says so.
 
-| A small web of its own, as it looked around 2010 | Solitaire, Minesweeper and the cube |
+![Internet Explorer on SpicyNet, a small web of its own as it looked around 2010, with Messenger in front](docs/web.jpg)
+
+---
+
+## The games
+
+<p align="center"><img src="docs/palm-city.webp" alt="Palm City: a pink car drives through a neon city at night, seen from above" width="640"></p>
+
+| Game | What is in it |
 |---|---|
-| ![Internet Explorer on SpicyNet, with Messenger in front](docs/web.jpg) | ![Solitaire, Minesweeper and the cube](docs/games.jpg) |
+| **Palm City** | A small open city from above, in the mood of 1986: traffic, people, police with five stars, timed jobs, a paint shop, a radio, ten hidden cassettes, and the old cheat codes |
+| **Solitaire, FreeCell, Spider Solitaire** | Dragging, double-click, undo. FreeCell deals the same numbered games as in 1995, so an old favourite number still gives the same cards |
+| **Hearts** | Against Cousin, Grandma and Room 204 |
+| **Chess** | All the rules, three levels. The computer thinks in a Web Worker, so the desktop never stops |
+| **Mahjong** | 144 tiles, and every deal can be solved |
+| **Minesweeper, Pairs** | Three levels each |
+| **Space Falcon Pinball** | Flippers, bumpers, a multiplier, a wormhole and ranks |
+| **Brick Breaker** | Five levels and things that fall from the bricks |
+| **Slope Falcon** | Skiing. Something lives below 1000 metres |
+| **Flappy Falcon, the cube** | Ten pipes are harder than they look |
+
+*Game Statistics* keeps the best scores, in your browser only.
+
+![FreeCell, chess, Mahjong and pinball](docs/games.jpg)
 
 ---
 
@@ -141,7 +164,8 @@ flowchart TB
 
 - **Window manager.** A Zustand store ([`useWindowStore`](src/store/useWindowStore.js)) holds every window's place, size, order and state. [`Window.jsx`](src/components/window/Window.jsx) drags with pointer capture, so a window never drops when the mouse moves fast.
 - **Own Aero stylesheet.** The glass, buttons, menus and controls are plain CSS in [`win7.css`](src/styles/win7.css). Whoever asks their system for less motion gets less motion.
-- **No sound files.** Every sound and all four tunes are made in the browser with the Web Audio API ([`sounds.js`](src/lib/sounds.js), [`tunes.js`](src/lib/tunes.js)). System sounds, the player and the games each have a channel with its own fader and meter, and the mixer reads the real signal.
+- **No sound files.** Every sound and all six tunes are made in the browser with the Web Audio API ([`sounds.js`](src/lib/sounds.js), [`tunes.js`](src/lib/tunes.js)). System sounds, the player and the games each have a channel with its own fader and meter, and the mixer reads the real signal.
+- **Games in two halves.** The rules live in plain modules in [`src/games`](src/games) that know nothing about the screen, so they can be tested without a browser. The ones that move run at a steady 60 steps a second on a canvas ([`stage.js`](src/lib/stage.js)) and pause when another window is in front.
 - **Programs load when opened**, so the desktop itself stays light.
 - **One source of content.** Bio, skills, education and projects live in [`portfolioData.js`](src/data/portfolioData.js). About Me, Explorer, Messenger, the retro web pages and the phone page all read from it.
 - **Phones get a page, not a tiny desktop.** On a small screen the same content appears as one simple Windows 7 style window.
@@ -166,11 +190,11 @@ No keys are needed. The song list for Spicetify (titles, artists, covers and one
 
 ## Tests
 
-179 checks use the built desktop the way a visitor does, in a real Chrome: starting up, moving and snapping windows, listening to the level meters, working without a mouse, searching, deleting and restoring files, playing the games, finding hidden things, and opening the page on a phone.
+244 checks. 16 of them test the rules without a browser: the known opening counts for chess, known FreeCell deals, hundreds of rounds of Hearts, a robot at the pinball table, a minute of rush hour in Palm City. The other 228 use the built desktop the way a visitor does, in a real Chrome: starting up, moving and snapping windows, listening to the level meters, working without a mouse, searching, deleting and restoring files, playing the games, finding hidden things, and opening the page on a phone.
 
 ```bash
 npm run build
-npm test                  # everything, about half a minute
+npm test                  # everything, about a minute
 npm test -- start,games   # only these parts
 SLOW=4 npm test           # on a computer four times slower
 ```
@@ -188,12 +212,13 @@ src/
     desktop/     icons, taskbar, tray, Start menu, gadgets, window switchers, On-Screen Keyboard
     window/      the window frame
     shared/      boot, logon and shutdown screens, screen saver, blue screen, effects
-  lib/           launching, keyboard, sounds, tunes, copying, power, hidden things
+  games/         the rules: cards, chess, Mahjong, pinball, the city
+  lib/           launching, keyboard, sounds, tunes, screen savers, scores, power, hidden things
   store/         windows, desktop, settings and finds (Zustand)
   data/          programs, files, portfolio content, playlist
   styles/        Aero, keyboard and sound, programs, effects
 public/          icons, wallpapers, album covers, resume.pdf
-tests/           the desktop, used by a robot
+tests/           the rules, and the desktop used by a robot
 ```
 
 [TUTORIAL.md](TUTORIAL.md) tells how the first version was built, phase by phase.
@@ -210,4 +235,4 @@ Where you left your windows, icons and settings is remembered in your own browse
 
 Made by **Ahmad Maruf Hossain** ([@SpicyFalcon619](https://github.com/SpicyFalcon619)), CSE undergraduate at United International University, Dhaka.
 
-The Windows 7 look is a tribute; this project is not connected to Microsoft. The icons are the real ones and stay the property of their owners: Microsoft for Windows, Adobe for the PDF file, Spotify for its logo. *Grand Theft Auto: Vice City* and its icon belong to Rockstar Games and Take-Two; the setup on the desktop is a joke and installs nothing. Music in the player belongs to its artists.
+The Windows 7 look is a tribute; this project is not connected to Microsoft. The icons are the real ones and stay the property of their owners: Microsoft for Windows, Adobe for the PDF file, Spotify for its logo. *Grand Theft Auto: Vice City* and its icon belong to Rockstar Games and Take-Two; the setup on the desktop is a joke and installs nothing. *Palm City* is my own small game with its own city, code, pictures and music. Only the cheat codes are borrowed. Music in the player belongs to its artists.

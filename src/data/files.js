@@ -143,7 +143,7 @@ export const PLACES = {
     folder('samplemusic', 'Sample Music', `${W}music-folder.png`), { ...exe('spicetify', 'My playlist (Spicetify)'), type: 'Playlist' },
   ] },
   samplemusic: { title: 'Sample Music', parent: 'music', path: 'C:\\Users\\Public\\Music\\Sample Music', view: 'details', items: [
-    ['Not Kalimba', '2:04'], ['Monsoon on a Tin Roof', '2:20'], ['Startup, Extended', '1:36'], ['Boss Level (8-bit)', '1:12'],
+    ['Not Kalimba', '2:04'], ['Monsoon on a Tin Roof', '2:20'], ['Startup, Extended', '1:36'], ['Boss Level (8-bit)', '1:12'], ['Neon Avenue', '2:18'], ['Sunset Cassette', '2:11'],
   ].map(([name, length], i) => ({ id: name, name, icon: `${W}music.png`, type: 'MP3 Format Sound', app: 'media-player', data: { track: i }, date: '7/14/2009 11:32 AM', size: length })) },
   pictures: { title: 'Pictures', parent: 'libraries', library: 'My Pictures', icon: `${W}pictures.png`, path: 'C:\\Users\\SpicyFalcon\\Pictures', items: [folder('samplepics', 'Sample Pictures', `${W}pictures.png`)] },
   samplepics: { title: 'Sample Pictures', parent: 'pictures', path: 'C:\\Users\\Public\\Pictures\\Sample Pictures', view: 'large', items:
@@ -158,8 +158,9 @@ export const PLACES = {
   projects: { title: 'My Projects', parent: 'computer', icon: `${W}folder-open.png`, path: 'P:\\', view: 'large', items:
     projects.map((p) => ({ id: p.id, name: p.name, icon: p.icon, type: p.type, project: p.id, date: '12/28/2026 2:00 AM', about: p.description })) },
   games: { title: 'Games', icon: `${I}games.png`, path: 'Games', view: 'large', items: [
-    ...['minesweeper', 'solitaire', 'cube', 'flappy'].map((a) => ({ ...exe(a), type: 'Game' })),
+    ...['solitaire', 'spider', 'freecell', 'hearts', 'minesweeper', 'chess', 'mahjong', 'pairs', 'pinball', 'bricks', 'ski', 'palm', 'cube', 'flappy'].map((a) => ({ ...exe(a), type: 'Game' })),
     { ...exe('gta', 'GTA Vice City'), type: 'Game' },
+    { ...exe('scores'), type: 'Wins and best scores' },
     { ...exe('achievements'), type: 'How many have you found?' },
   ] },
   network: { title: 'Network', icon: `${I}network.png`, path: 'Network', view: 'tiles', items: [
