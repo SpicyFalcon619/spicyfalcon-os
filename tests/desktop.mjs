@@ -10,6 +10,14 @@ const T = (n, f) => {
   parts[n] = f;
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Shaking a window and clicking it impatiently only count when they happen within about a second.
+// A slow machine cannot move the mouse that fast, so the page's clock stands still meanwhile.
+const holdClock = (p) => p.evaluate(() => {
+  const now = Date.now();
+  window.realNow = Date.now;
+  Date.now = () => now;
+});
+const freeClock = (p) => p.evaluate(() => (Date.now = window.realNow) && null);
 let good = 0;
 const bad = [];
 const ok = (name, v, more = '') => {
@@ -155,11 +163,13 @@ T('windows', async (p) => {
   r = await w.boundingBox();
   ok('double-click restores', r.width < 1000);
   const c = await w.locator('.caption').boundingBox();
+  await holdClock(p);
   await p.mouse.move(c.x + 150, c.y + 12);
   await p.mouse.down();
   for (let i = 0; i < 8; i++) await p.mouse.move(c.x + (i % 2 ? 60 : 240), c.y + 14, { steps: 3 });
   await p.mouse.up();
   await sleep(400);
+  await freeClock(p);
   ok('shake hides others', (await p.locator('.win.min').count()) === 1);
   const before = await w.boundingBox();
   await p.mouse.move(before.x + before.width, before.y + before.height);
@@ -203,7 +213,9 @@ T('windows', async (p) => {
   await sleep(300);
   ok('and back', (await p.locator('.win:not(.min)').count()) > 0);
   const t = p.locator('.win:not(.idle) .caption').first();
+  await holdClock(p);
   for (let i = 0; i < 10; i++) await t.click({ position: { x: 90, y: 12 }, delay: 10 });
+  await freeClock(p);
   ok('not responding', await found(p, 'notresponding'));
 });
 T('desk', async (p) => {
