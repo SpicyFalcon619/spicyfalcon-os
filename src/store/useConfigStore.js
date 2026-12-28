@@ -23,6 +23,8 @@ const useConfigStore = create(
       volume: 60,
       muted: false,
       systemSounds: true,
+      mix: {},           // Volume Mixer: { player: { volume, muted } }
+      stickyKeys: false,
       gadgets: [],
       note: null,
 
@@ -30,6 +32,7 @@ const useConfigStore = create(
       setWallpaper: (wallpaper) => set({ wallpaper }),
       setVolume: (volume) => set({ volume, muted: volume === 0 }),
       toggleMute: () => set((s) => ({ muted: !s.muted, volume: s.muted && s.volume === 0 ? 40 : s.volume })),
+      setMix: (id, patch) => set((s) => ({ mix: { ...s.mix, [id]: { volume: 100, muted: false, ...s.mix[id], ...patch } } })),
       addGadget: (kind) => set((s) => (s.gadgets.some((g) => g.kind === kind) ? s : { gadgets: [...s.gadgets, { kind }] })),
       moveGadget: (kind, x, y) => set((s) => ({ gadgets: s.gadgets.map((g) => (g.kind === kind ? { ...g, x, y } : g)) })),
       removeGadget: (kind) => set((s) => ({ gadgets: s.gadgets.filter((g) => g.kind !== kind) })),

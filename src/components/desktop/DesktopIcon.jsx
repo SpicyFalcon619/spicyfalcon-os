@@ -47,7 +47,7 @@ const DesktopIcon = ({ item, x, y, size, onMenu }) => {
       style={{ left: x + (ghost?.dx || 0), top: y + (ghost?.dy || 0), opacity: ghost ? 0.65 : 1, zIndex: ghost ? 50 : undefined }}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; setGhost(null); }}
       onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) select([item.id]); }}
-      onKeyDown={(e) => { if (e.key === 'Enter' && !renaming) openItem(item); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' && !renaming) { e.preventDefault(); openItem(item); } }}
       onDoubleClick={() => openItem(item)} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); onMenu(e, item); }}
     >
       <img src={item.icon} alt="" width={size} height={size} />

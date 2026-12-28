@@ -1,3 +1,4 @@
+import { EGGS } from '../../data/eggs';
 import { useEffect, useState } from 'react';
 import { portfolioData } from '../../data/portfolioData';
 import { find } from '../../store/useEggStore';
@@ -106,9 +107,10 @@ const Help = ({ go }) => (
     <ul>
       <li><b>Snap.</b> Drag a window to the left or right edge for half the screen, to the top to fill it.</li><li><b>Shake.</b> Grab a title bar and shake it to hide all the others.</li>
       <li><b>Peek.</b> Rest the mouse on the strip at the right end of the taskbar.</li><li><b>Flip 3D.</b> Ctrl + the key left of 1. Arrow keys to flip, Enter to choose.</li>
-      <li><b>Personalize.</b> Right-click the desktop for wallpapers, glass colours and gadgets.</li><li><b>Sound.</b> The speaker is in the corner, next to the clock.</li>
+      <li><b>Personalize.</b> Right-click the desktop for wallpapers, glass colours and gadgets.</li><li><b>Sound.</b> The speaker is in the corner, next to the clock. The green bar is what you hear.</li>
+      <li><b>Keyboard.</b> Windows, menus and folders work without the mouse. <button type="button" className="linky" onClick={() => launch('keys')}>See the shortcuts</button></li><li><b>Copy.</b> Ctrl + C on a file, Ctrl + V on the desktop.</li>
     </ul>
-    <h2>Hidden things</h2><p>There are 25. <button type="button" className="linky" onClick={() => launch('achievements')}>See your list</button> The hints are honest.</p>
+    <h2>Hidden things</h2><p>There are {EGGS.length}. <button type="button" className="linky" onClick={() => launch('achievements')}>See your list</button> The hints are honest.</p>
     <p>Still stuck? <button type="button" className="linky" onClick={() => go('spicy://search?have you tried turning it off and on again')}>Ask the web</button></p></div>
 );
 const Search = ({ query, go }) => {

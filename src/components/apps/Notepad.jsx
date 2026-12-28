@@ -45,7 +45,7 @@ const Notepad = ({ windowData }) => {
         ['Help', [{ label: 'About Notepad', action: () => message({ title: 'About Notepad', main: 'Notepad', text: 'Still the fastest way to write something down.' }) }]],
       ]} />
       <textarea
-        ref={box} value={text} spellCheck="false" aria-label={name} wrap={wrap ? 'soft' : 'off'}
+        ref={box} autoFocus value={text} spellCheck="false" aria-label={name} wrap={wrap ? 'soft' : 'off'}
         onChange={(e) => { setText(e.target.value); where(e); }} onSelect={where}
         onKeyDown={(e) => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); save(); } if (e.key === 'F5') { e.preventDefault(); insert(new Date().toLocaleString('en-US')); } }}
         className="text grow" style={{ border: 0, resize: 'none', padding: '2px 4px', font: `${big ? 18 : 14}px/1.3 Consolas, "Lucida Console", monospace`, overflow: 'auto', overflowY: 'scroll' }}

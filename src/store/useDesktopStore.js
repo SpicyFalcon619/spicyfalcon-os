@@ -24,6 +24,14 @@ const useDesktopStore = create(persist((set, get) => ({
   start: false,
   flyout: null,                    // calendar | volume | network | battery | action | tray
   balloon: null,                   // { title, text, icon, onClick }
+  clip: null,                      // files waiting for Paste
+  bright: 100,
+  busy: 0,                         // when something was last started, for the ring beside the pointer
+  switcher: null,                  // Alt+Tab: { list, at, stay }
+  projector: null,                 // Windows key + P: which of the four is chosen
+  osk: false,                      // On-Screen Keyboard
+  fullKeys: false,                 // full screen, and the browser handed over the Windows key
+  usedKeys: [],
 
   setPower: (power, powerText = '') => { if (power === 'on') { try { sessionStorage.setItem('sf-booted', '1'); } catch { /* private mode */ } } set({ power, powerText, start: false, flyout: null, menu: null }); },
   select: (selected) => set({ selected }),
@@ -44,6 +52,18 @@ const useDesktopStore = create(persist((set, get) => ({
     set((s) => ({ extra: [...s.extra, { id, name: final, type, text }] }));
     return id;
   },
+  /** Pasted files get " - Copy" when the name is taken, then " - Copy (2)" and so on. */
+  addCopies: (files) => set((s) => {
+    const taken = new Set([...DESKTOP_ITEMS, ...s.extra].filter((e) => !s.binned.includes(e.id)).map((e) => s.names[e.id] || e.name));
+    const made = files.map((f, i) => {
+      const [, stem, ext = ''] = f.name.match(/^(.*?)(\.[^.\s]{1,5})?$/);
+      let name = f.name;
+      for (let n = 1; taken.has(name); n++) name = `${stem} - Copy${n > 1 ? ` (${n})` : ''}${ext}`;
+      taken.add(name);
+      return { id: `my-${Date.now().toString(36)}-${i}`, name, ...(f.folder ? { type: 'folder' } : f.text !== undefined ? { type: 'text', text: f.text } : { type: 'link', link: f.link }) };
+    });
+    return { extra: [...s.extra, ...made], selected: made.map((m) => m.id) };
+  }),
   saveFile: (id, text) => set((s) => ({ extra: s.extra.map((e) => (e.id === id ? { ...e, text } : e)) })),
   throwAway: (ids) => set((s) => ({ binned: [...new Set([...s.binned, ...ids.filter((i) => i !== 'recycle-bin')])], selected: [] })),
   restoreFile: (id) => set((s) => (s.binned.includes(id)

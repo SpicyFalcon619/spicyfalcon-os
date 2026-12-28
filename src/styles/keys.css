@@ -1,0 +1,107 @@
+/* Sound, keyboard and the small moving parts */
+
+/* ---------- Volume ---------- */
+.device { width: 100%; padding: 10px 0 7px; border: 0; background: none; display: grid; place-items: center; }
+.device:hover { background: linear-gradient(#fafbfd, #e3effc); }
+.fader { position: relative; width: 46px; touch-action: none; }
+.fader-track { position: absolute; left: 50%; top: 5px; bottom: 5px; width: 9px; margin-left: -5px; border: 1px solid #a3a8ae; border-right-color: #dfe3e8; border-bottom-color: #dfe3e8; background: linear-gradient(90deg, #dde1e5, #f4f6f8); box-shadow: 1px 1px 0 #fff; overflow: hidden; }
+.fader-track i { position: absolute; inset: 0; transform: scaleY(0); transform-origin: 50% 100%; }
+.fader-track .full { background: #b9bfc6; }
+.fader-track .heard { background: linear-gradient(90deg, #8ff08a, #2fcb2a 45%, #16a816 55%, #5fdd58); }
+.fader-thumb { position: absolute; left: 50%; width: 23px; height: 11px; margin-left: -12px; border: 1px solid #7b7f85; border-radius: 2px; background: linear-gradient(#fdfdfd, #e9ebee 48%, #d6dade 52%, #cbd0d6); box-shadow: inset 0 0 0 1px rgba(255,255,255,.85), 0 1px 1px rgba(0,0,0,.18); transition: border-color .2s, background-color .2s; }
+.fader:hover .fader-thumb, .fader.held .fader-thumb, .desk .fader:focus-visible .fader-thumb { border-color: #3c7fb1; background: linear-gradient(#f0faff, #cdebfb 48%, #a5daf6 52%, #8fcdf0); }
+.fader.held .fader-thumb { border-color: #2c628b; }
+.desk .fader:focus-visible { outline-offset: 1px; }
+.fader-thumb .tip { position: absolute; left: 27px; top: -5px; padding: 1px 6px 2px; border: 1px solid #767676; border-radius: 3px; background: linear-gradient(#fff, #e4e5f0); box-shadow: 2px 2px 3px rgba(0,0,0,.35); color: #575757; z-index: 3; }
+.mute { width: 30px; height: 25px; margin: 5px 0 8px; border: 1px solid transparent; border-radius: 3px; background: none; display: grid; place-items: center; }
+.mute:hover { border-color: #aecff7; background: linear-gradient(#f5fafe, #d9eafc); }
+.mixer { height: 100%; display: flex; gap: 10px; padding: 12px; background: #f0f0f0; }
+.mixer .group-box { display: flex; padding: 8px 4px 4px; background: #fff; }
+.mixer .group-box > legend { color: #039; }
+.lane { width: 104px; display: flex; flex-direction: column; align-items: center; }
+.lane + .lane { border-left: 1px solid #e3e8ee; }
+.lane > img { width: 32px; height: 32px; object-fit: contain; }
+.lane > span { height: 32px; margin: 7px 4px 6px; text-align: center; line-height: 1.25; }
+.lane .fader { flex: none; }
+
+/* ---------- Focus you can see, where the mouse would have left its light ---------- */
+.desk .win:focus-visible { outline: 0; }
+.desk .orb:focus-visible, .desk .icon:focus-visible { outline: 0; }
+.orb:focus-visible img { filter: brightness(1.22) saturate(1.15) drop-shadow(0 0 7px rgba(140,215,255,.95)); }
+.task:focus-visible::before { opacity: 1; }
+.desk .task:focus-visible, .desk .tray-btn:focus-visible, .desk .clock:focus-visible, .desk .peek-strip:focus-visible, .desk .slink:focus-visible { outline: 1px solid rgba(255,255,255,.8); outline-offset: -2px; }
+.sitem:focus-visible { border-color: #aecff7; background: linear-gradient(#f5fafe, #d9eafc); }
+.slink:focus-visible { background: linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.1)); }
+
+/* ---------- Taskbar ---------- */
+.task > .task-bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: linear-gradient(rgba(190,255,170,.85), rgba(110,225,90,.75) 48%, rgba(40,190,40,.75) 52%, rgba(120,240,110,.8)); transition: width .15s linear; }
+.task.guest { animation: guest .26s ease-out; }
+@keyframes guest { from { flex-basis: 0; min-width: 0; opacity: 0; } }
+.task.open::after { transition: opacity .2s; }
+.task.open:not(.many)::after { content: ''; position: absolute; inset: 1px; border-radius: 2px; pointer-events: none; opacity: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.75) 50%, transparent 70%) no-repeat -70px 0 / 60px 100%; animation: sheen .7s ease-out; }
+@keyframes sheen { from { opacity: 1; background-position: -60px 0; } to { opacity: 1; background-position: 70px 0; } }
+
+.busy { position: fixed; left: 0; top: 0; z-index: 99980; pointer-events: none; }
+.busy .ring { display: block; width: 16px; height: 16px; }
+.dim { position: fixed; inset: 0; z-index: 99985; background: #000; pointer-events: none; }
+.addr-load { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(rgba(180,245,170,.75), rgba(120,220,110,.6) 48%, rgba(70,200,70,.55) 52%, rgba(150,235,140,.7)); transform-origin: 0 50%; opacity: 0; pointer-events: none; animation: addr-load .75s ease-out; }
+@keyframes addr-load { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(.8); opacity: 1; } 75% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+.address > :not(.addr-load) { position: relative; }
+.explorer { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+
+/* ---------- Alt + Tab and Windows key + P ---------- */
+.switcher, .projector { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 9500; max-width: 92vw; border: 1px solid rgba(12,20,32,.8); border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.6), 0 4px 24px 4px rgba(0,0,0,.55); --glass-a: .5; animation: fade .1s; }
+.switcher { padding: 12px 16px 16px; }
+.switcher-title { height: 24px; margin-bottom: 8px; text-align: center; font-size: 15px; text-shadow: 0 0 6px #fff, 0 0 10px #fff, 0 0 14px #fff; }
+.switcher-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 890px; max-height: 60vh; overflow: hidden; }
+.switch-card { position: relative; width: 168px; height: 116px; padding: 9px; border: 1px solid transparent; border-radius: 4px; background: none; display: grid; place-items: center; }
+.switch-card.on { border-color: rgba(20,60,110,.7); background: linear-gradient(rgba(255,255,255,.72), rgba(200,228,255,.4) 50%, rgba(150,205,255,.4) 51%, rgba(220,240,255,.65)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.75); }
+.switch-card .thumb-view { height: 96px; }
+.switch-card > img { position: absolute; right: 8px; bottom: 7px; width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.switch-desk { width: 148px; height: 88px; background: center / cover; box-shadow: 0 1px 6px rgba(0,0,0,.5); }
+.projector { display: flex; padding: 12px; gap: 4px; }
+.projector button { width: 142px; padding: 12px 6px 11px; border: 1px solid transparent; border-radius: 4px; background: none; text-shadow: 0 0 6px #fff, 0 0 10px #fff; }
+.projector button.on { border-color: rgba(20,60,110,.7); background: linear-gradient(rgba(255,255,255,.75), rgba(200,228,255,.4) 50%, rgba(150,205,255,.4) 51%, rgba(220,240,255,.65)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.75); }
+.screens { position: relative; display: flex; justify-content: center; height: 62px; margin-bottom: 7px; }
+.screens img { width: 56px; height: 56px; }
+.screens .off { filter: grayscale(1) opacity(.4); }
+.screens .over { margin: 8px 0 0 -30px; }
+.screens .beside { margin-left: 2px; }
+.no-signal { position: fixed; inset: 0; z-index: 99970; background: #0a19c8; overflow: hidden; }
+.no-signal span { position: absolute; left: 0; top: 0; padding: 14px 24px; background: #000; color: #fff; font: 700 22px Consolas, monospace; animation: drift-x 2.3s linear infinite alternate, drift-y 1.7s linear infinite alternate; }
+@keyframes drift-x { to { left: calc(100% - 170px); } }
+@keyframes drift-y { to { top: calc(100% - 54px); } }
+
+/* ---------- On-Screen Keyboard ---------- */
+.osk { position: absolute; left: 50%; bottom: calc(var(--taskbar) + 12px); transform: translateX(-50%); z-index: 9400; width: min(860px, 96vw); padding: 0 8px 8px; border: 1px solid rgba(12,20,32,.8); border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.62), 0 3px 17px 3px rgba(0,0,0,.55); animation: rise .18s ease-out; }
+.osk-body { padding: 7px; background: linear-gradient(#4d5058, #2b2d33); border: 1px solid rgba(8,14,24,.8); box-shadow: 0 0 0 1px rgba(255,255,255,.5); display: grid; gap: 4px; touch-action: none; }
+.osk-row { display: flex; gap: 4px; }
+.cap { position: relative; flex: 1 1 0; min-width: 0; height: 38px; padding: 0 0 1px; border: 1px solid #0c0d10; border-radius: 4px; color: #fff !important; font-size: 15px !important; background: linear-gradient(#3b3e45, #1b1c20 50%, #101114 51%, #1d1f23); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.cap.word { font-size: 12px !important; }
+.cap sup { margin-right: 6px; font-size: 11px; color: #a9b3c2; }
+.cap img { width: 17px; height: 17px; vertical-align: middle; }
+.cap:hover { background: linear-gradient(#5a6472, #2e3a49 50%, #1f2a38 51%, #2f4259); }
+.cap:active, .cap.lit { border-color: #bfe6ff; background: linear-gradient(#d8f2ff, #8fd2fb 50%, #57b5ef 51%, #9fdcff); color: #06233d !important; box-shadow: 0 0 9px rgba(120,205,255,.8); }
+.cap.lit sup { color: #234; }
+
+/* ---------- Shortcut list, Mobility Center ---------- */
+.shortcuts { height: 100%; display: flex; flex-direction: column; background: #fff; }
+.shortcuts > header { display: flex; align-items: center; gap: 24px; padding: 16px 20px; background: linear-gradient(#f3f7fd, #dfeaf7); border-bottom: 1px solid #c9d6e6; }
+.shortcuts h1 { font-size: 18px; color: #039; margin-bottom: 4px; }
+.shortcuts header p { max-width: 460px; line-height: 1.45; color: #333; }
+.shortcut-list { flex: 1; min-height: 0; overflow: auto; padding: 14px 20px 6px; }
+.shortcut-list section { margin-bottom: 16px; }
+.shortcut { display: grid; grid-template-columns: 206px 1fr 16px; align-items: center; gap: 10px; min-height: 29px; padding: 0 6px; border-radius: 2px; }
+.shortcut:hover { background: #f1f6fc; }
+.shortcut > svg { visibility: hidden; }
+.shortcut.used > svg { visibility: visible; animation: fade .4s; }
+.combo { display: flex; flex-wrap: wrap; }
+.combo i { margin: 0 4px; font-style: normal; color: #888; }
+.combo kbd { display: inline-grid; place-items: center; min-width: 25px; height: 21px; padding: 0 6px 1px; border: 1px solid #a3a8ae; border-bottom-width: 2px; border-radius: 3px; background: linear-gradient(#fff, #e9ecf0); font: inherit; }
+.combo kbd img { width: 14px; height: 14px; }
+.mobility { height: 100%; display: grid; grid-template: 1fr 1fr / repeat(3, 1fr); gap: 1px; background: #c9d6e6; }
+.tile { display: flex; flex-direction: column; justify-content: space-between; padding: 16px 14px 10px; background: linear-gradient(#fff, #f3f7fd); }
+.tile .grow { display: grid; gap: 8px; justify-items: start; }
+.tile .slider { width: 100%; display: block; margin-top: 4px; }
+.tile .btn { min-width: 0; padding: 0 9px 1px; }
+.tile-name { padding-top: 8px; border-top: 1px solid #dfe8f3; color: #1e395b; text-align: center; }

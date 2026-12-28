@@ -6,20 +6,27 @@ import { useDesktopItems } from '../../lib/desktopItems';
 import { launch, message, openItem } from '../../lib/launch';
 import { play } from '../../lib/sounds';
 import { useCheats } from '../../lib/cheats';
+import { useKeys, used, wholeKeyboard } from '../../lib/keys';
+import { copyFiles, pasteFiles } from '../../lib/files';
+import { isMove, makeFinder, neighbour } from '../../lib/spatial';
+import { typingIn } from '../../lib/typing';
 import DesktopIcon from './DesktopIcon';
 import Taskbar from './Taskbar';
 import StartMenu from './StartMenu';
 import PhoneHome from './PhoneHome';
 import Gadgets from './Gadgets';
 import Flip3D from './Flip3D';
+import Osk from './Osk';
+import { Busy, Dim, Projector, Switcher } from './Overlays';
 import { PopupMenu } from '../shared/Menu';
 import Power from '../shared/Power';
 import Effects from '../shared/Effects';
 
 const CELL = { w: 76, h: 96 };
+const findIcon = makeFinder();
 
 const Shell = ({ children }) => {
-  const { spots, iconSize, showIcons, start, menu, selected } = useDesktopStore();
+  const { spots, iconSize, showIcons, start, menu, selected, switcher, projector, osk } = useDesktopStore();
   const desk = useDesktopStore.getState();
   const { wallpaper, glass, glassStrength, transparency } = useConfigStore();
   const snapPreview = useWindowStore((s) => s.snapPreview);
@@ -29,6 +36,7 @@ const Shell = ({ children }) => {
   const [high, setHigh] = useState(() => window.innerHeight);
   const [blink, setBlink] = useState(false);
   const root = useRef(null);
+  useKeys();
   useCheats();
 
   useEffect(() => { const f = () => setHigh(window.innerHeight); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
@@ -54,17 +62,22 @@ const Shell = ({ children }) => {
 
   useEffect(() => {
     const keys = (e) => {
-      const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName);
       const s = useDesktopStore.getState();
-      const w = useWindowStore.getState();
-      if (e.key === 'Escape') { s.dismiss(); w.setFlip3d(false); }
-      if (e.ctrlKey && e.key === '`' && !w.flip3d && w.windows.length) { e.preventDefault(); s.dismiss(); w.setFlip3d(true); return; }
-      if (e.ctrlKey && e.key === 'Escape') { e.preventDefault(); s.toggleStart(); }
-      if (e.ctrlKey && e.shiftKey && e.key === 'Escape') { e.preventDefault(); launch('task-manager'); }
-      if (typing || w.activeWindowId) return;
-      if (e.key === 'Delete' && s.selected.length) remove(s.selected);
-      if (e.key === 'F2' && s.selected.length === 1) { e.preventDefault(); s.setRenaming(s.selected[0]); }
-      if (e.key === 'a' && e.ctrlKey) { e.preventDefault(); s.select(desktop.map((i) => i.id)); }
+      // The desktop only listens when nothing else has the keyboard
+      const elsewhere = document.activeElement?.closest?.('.taskbar, .start, .osk, .note');
+      if (typingIn() || elsewhere || useWindowStore.getState().activeWindowId || s.power !== 'on' || s.start || s.menu || useWindowStore.getState().flip3d) return;
+      const icons = [...document.querySelectorAll('[data-icon]')];
+      const goTo = (n) => { if (!n) return; n.focus({ preventScroll: true }); s.select([n.dataset.icon]); };
+      const chosen = desktop.filter((i) => s.selected.includes(i.id));
+      if (e.key === 'Delete' && s.selected.length) { used('delete'); remove(s.selected); }
+      else if (e.key === 'F2' && s.selected.length === 1) { e.preventDefault(); used('rename'); s.setRenaming(s.selected[0]); }
+      else if (e.key === 'Enter' && chosen.length && !document.activeElement?.matches?.('[data-icon]')) { e.preventDefault(); chosen.forEach((i) => openItem(i)); }
+      else if (e.ctrlKey && !e.altKey && e.key === 'a') { e.preventDefault(); s.select(desktop.map((i) => i.id)); }
+      else if (e.ctrlKey && !e.altKey && e.key === 'c') { if (copyFiles(chosen)) used('copy'); }
+      else if (e.ctrlKey && !e.altKey && e.key === 'v') { e.preventDefault(); used('paste'); pasteFiles(); }
+      else if (e.ctrlKey || e.altKey || e.metaKey) return;
+      else if (isMove(e.key)) { e.preventDefault(); used('arrows'); goTo(neighbour(icons, icons.find((n) => n.dataset.icon === s.selected.at(-1)), e.key)); }
+      else if (/^[\p{L}\p{N}]$/u.test(e.key)) { const i = findIcon(e.key, icons.map((n) => n.getAttribute('aria-label')), icons.findIndex((n) => n.dataset.icon === s.selected[0])); if (i >= 0) goTo(icons[i]); }
     };
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
@@ -105,10 +118,12 @@ const Shell = ({ children }) => {
       ] },
       { label: 'Sort by', sub: ['Name', 'Size', 'Item type', 'Date modified'].map((label) => ({ label, action: desk.resetSpots })) },
       { label: 'Refresh', action: refresh }, '-',
-      { label: 'Paste', off: true }, { label: 'Paste shortcut', off: true }, '-',
+      { label: 'Paste', short: 'Ctrl+V', off: !useDesktopStore.getState().clip, action: pasteFiles }, { label: 'Paste shortcut', off: true }, '-',
       { label: 'New', sub: [{ label: 'Folder', icon: '/assets/icons/w7/folder.png', action: () => make('folder') }, '-', { label: 'Text Document', icon: '/assets/icons/w7/txt.png', action: () => make('text') }, { label: 'Sticky Note', icon: '/assets/icons/w7/sticky.png', action: () => launch('sticky') }] }, '-',
       { label: 'Screen resolution', icon: '/assets/icons/w7/desktop.png', action: () => message({ title: 'Screen Resolution', text: `This desktop is ${window.innerWidth} × ${window.innerHeight}.\nIn 2009 it would have been 1366 × 768, and you would have liked it.` }) },
       { label: 'Gadgets', icon: '/assets/icons/w7/gadgets.png', action: () => launch('gadgets') },
+      { label: 'Keyboard shortcuts', short: 'F1', icon: '/assets/icons/w7/help.png', action: () => launch('keys') },
+      { label: document.fullscreenElement ? 'Leave full screen' : 'Full screen, whole keyboard', action: wholeKeyboard },
       { label: 'Personalize', icon: '/assets/icons/w7/personalize.png', action: () => launch('personalize') },
     ] });
   };
@@ -120,8 +135,9 @@ const Shell = ({ children }) => {
       { label: 'Open', bold: true, action: () => openItem(item) }, '-',
       bin && { label: 'Empty Recycle Bin', off: !trash.length && !binned.length, action: () => import('../../lib/eggs').then((m) => m.emptyBin()) },
       !bin && { label: 'Run as administrator', icon: '/assets/icons/w7/shield.png', off: !item.app, action: () => import('../../lib/eggs').then((m) => m.asAdmin(item)) }, '-',
-      !bin && { label: 'Delete', action: () => remove(ids) },
-      { label: 'Rename', action: () => desk.setRenaming(item.id) }, '-',
+      !bin && { label: 'Copy', short: 'Ctrl+C', action: () => copyFiles(desktop.filter((i) => ids.includes(i.id))) }, !bin && '-',
+      !bin && { label: 'Delete', short: 'Del', action: () => remove(ids) },
+      { label: 'Rename', short: 'F2', action: () => desk.setRenaming(item.id) }, '-',
       { label: 'Properties', action: () => message({ title: `${item.name} Properties`, icon: 'info', main: item.name, text: `Type of file:  ${item.type}\nLocation:  C:\\Users\\SpicyFalcon\\Desktop${item.url ? `\nTarget:  ${item.url}` : ''}` }) },
     ] });
   };
@@ -143,7 +159,12 @@ const Shell = ({ children }) => {
       {start && <StartMenu />}
       <Taskbar />
       {menu && <PopupMenu {...menu} onDone={desk.closeMenu} />}
+      {switcher && <Switcher />}
+      {projector !== null && <Projector />}
+      {osk && <Osk />}
       <Effects />
+      <Busy />
+      <Dim />
       <Power />
     </main>
   );

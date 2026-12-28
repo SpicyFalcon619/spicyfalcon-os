@@ -46,6 +46,21 @@ const found = (p, id) =>
       () => true,
       () => false,
     );
+// Waits for something to show up instead of guessing how long a machine needs
+const seen = (l, timeout = 6000) => l.first().waitFor({ timeout }).then(() => true, () => false);
+const gone = (l, timeout = 6000) => l.first().waitFor({ state: 'detached', timeout }).then(() => true, () => false);
+const until = (p, f, arg, timeout = 6000) => p.waitForFunction(f, arg, { timeout }).then(() => true, () => false);
+// Where something is once it has stopped moving
+const still = async (l) => {
+  let was = '';
+  for (let i = 0; i < 60; i++) {
+    const box = await l.boundingBox();
+    if (JSON.stringify(box) === was) return box;
+    was = JSON.stringify(box);
+    await sleep(70);
+  }
+  return l.boundingBox();
+};
 const run = async (p, cmd) => {
   await p.click('.orb');
   await p.fill('.start-search input', 'run');
@@ -131,9 +146,9 @@ T('windows', async (p) => {
   await run(p, 'notepad');
   await run(p, 'cmd');
   const w = p.locator('.win').last();
-  const cap = await w.locator('.caption').boundingBox();
+  const cap = await still(w.locator('.caption'));
   const drag = async (x, y) => {
-    const c = await w.locator('.caption').boundingBox();
+    const c = await still(w.locator('.caption'));
     await p.mouse.move(c.x + 120, c.y + 12);
     await p.mouse.down();
     await p.mouse.move(c.x + 160, c.y + 40, { steps: 4 });
@@ -146,23 +161,23 @@ T('windows', async (p) => {
   ok('snap ghost', await p.locator('.snap-ghost').count());
   await p.mouse.up();
   await sleep(400);
-  let r = await w.boundingBox();
+  let r = await still(w);
   ok('snap left', r.x < 3 && Math.abs(r.width - 683) < 4, JSON.stringify(r));
   await drag(600, 300);
   await p.mouse.up();
   await sleep(300);
-  r = await w.boundingBox();
+  r = await still(w);
   ok('unsnap', Math.abs(r.width - cap.width - 18) < 30 && r.x > 50, JSON.stringify(r));
   await drag(600, 0);
   await p.mouse.up();
   await sleep(400);
-  r = await w.boundingBox();
+  r = await still(w);
   ok('snap max', r.width > 1360, JSON.stringify(r));
   await w.locator('.caption').dblclick({ position: { x: 300, y: 10 } });
   await sleep(300);
-  r = await w.boundingBox();
+  r = await still(w);
   ok('double-click restores', r.width < 1000);
-  const c = await w.locator('.caption').boundingBox();
+  const c = await still(w.locator('.caption'));
   await holdClock(p);
   await p.mouse.move(c.x + 150, c.y + 12);
   await p.mouse.down();
@@ -171,12 +186,12 @@ T('windows', async (p) => {
   await sleep(400);
   await freeClock(p);
   ok('shake hides others', (await p.locator('.win.min').count()) === 1);
-  const before = await w.boundingBox();
+  const before = await still(w);
   await p.mouse.move(before.x + before.width, before.y + before.height);
   await p.mouse.down();
   await p.mouse.move(before.x + before.width + 90, before.y + before.height + 50, { steps: 5 });
   await p.mouse.up();
-  r = await w.boundingBox();
+  r = await still(w);
   ok('resize', r.width - before.width > 70, JSON.stringify([before, r]));
   await w.getByLabel('Minimize').click();
   await sleep(350);
@@ -516,9 +531,8 @@ T('games', async (p) => {
   await sleep(700);
   ok('undo solves', await p.getByText('in reverse').count());
   await p.getByRole('button', { name: 'Scramble' }).click();
-  await sleep(3200);
+  ok('scrambled', await seen(p.getByText('Scrambled.'), 15000));
   await pic(p, 'cube3');
-  ok('scrambled', await p.getByText('Scrambled.').count());
 });
 T('cards', async (p) => {
   await run(p, 'solitaire');
@@ -636,6 +650,243 @@ T('gta', async (p) => {
   await sleep(500);
   await pic(p, 'cheat');
 });
+/* ---------- Sound, keyboard and everything that moves ---------- */
+const level = (p, name) => p.getByRole('slider', { name }).getAttribute('data-level').then(Number);
+const loud = (p, name) => until(p, (n) => Number(document.querySelector(`.fader[aria-label="${n}"]`)?.dataset.level) > 0.15, name);
+const quiet = (p, name) => until(p, (n) => Number(document.querySelector(`.fader[aria-label="${n}"]`)?.dataset.level) === 0, name);
+const win = (p, title) => p.locator('.win:not(.closing)', { has: p.locator('.caption-text', { hasText: title }) });
+const picked = (p) => p.locator('.icon.on').evaluateAll((l) => l.map((n) => n.getAttribute('aria-label')).join());
+
+T('sound', async (p) => {
+  await p.click('.tray-btn[aria-label^=Speakers]');
+  ok('green bar rests', (await level(p, 'Volume')) === 0);
+  await p.keyboard.press('ArrowUp');
+  ok('arrow raises the volume', await p.locator('.fader[aria-valuenow="62"]').count());
+  ok('green bar jumps', await loud(p, 'Volume'));
+  ok('green bar falls back', await quiet(p, 'Volume'));
+  const box = await p.locator('.fader').boundingBox();
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height - 20);
+  await p.mouse.down();
+  await p.mouse.move(box.x + box.width / 2, box.y + 30, { steps: 4 });
+  ok('dragging shows the number', await p.locator('.fader .tip').count());
+  await p.mouse.up();
+  ok('dragging dings', await loud(p, 'Volume'));
+  await p.locator('.mute').click();
+  ok('mute', await seen(p.locator('.tray-btn[aria-label="Speakers: Muted"]')));
+  await p.locator('.mute').click();
+  await p.locator('.flyout .linky', { hasText: 'Mixer' }).click();
+  await p.getByRole('slider', { name: 'System Sounds' }).waitFor();
+  await p.getByRole('slider', { name: 'Speakers' }).press('Home');
+  await quiet(p, 'Speakers');
+  await p.getByRole('slider', { name: 'System Sounds' }).press('PageDown');
+  ok('a program under the speakers', (await p.getByRole('slider', { name: 'System Sounds' }).getAttribute('aria-valuenow')) === '80');
+  ok('its own bar moves', await loud(p, 'System Sounds'));
+  ok('the others stay down', (await level(p, 'Windows Media Player')) === 0);
+  await p.getByRole('slider', { name: 'Speakers' }).press('PageDown');
+  ok('it follows the speakers', (await p.getByRole('slider', { name: 'System Sounds' }).getAttribute('aria-valuenow')) === '64');
+  await run(p, 'wmplayer');
+  await p.evaluate(() => document.querySelector('.task[data-app=mixer]').click());
+  ok('music moves the player bar', await loud(p, 'Windows Media Player'));
+  await pic(p, 'mixer2');
+});
+T('winkeys', async (p) => {
+  const k = (c) => p.keyboard.press(`Control+Alt+${c}`);
+  await k('e');
+  ok('E opens Computer', await seen(win(p, 'Computer').or(p.locator('.win .explorer'))));
+  await k('ArrowLeft');
+  ok('left half', await seen(p.locator('.win.snap')));
+  ok('at the left edge', await until(p, () => document.querySelector('.win').offsetLeft === 0));
+  await k('ArrowLeft');
+  ok('then the right half', await until(p, () => document.querySelector('.win').offsetLeft > 400));
+  await k('ArrowLeft');
+  ok('then loose again', await gone(p.locator('.win.snap')));
+  await k('ArrowUp');
+  ok('up fills', await seen(p.locator('.win.max')));
+  await k('ArrowDown');
+  ok('down shrinks', await gone(p.locator('.win.max')));
+  await k('ArrowDown');
+  ok('down again puts away', await until(p, () => !!document.querySelector('.win.min')));
+  // It has to land on its own button
+  await still(p.locator('.win').first());
+  const land = await p.evaluate(() => { const a = document.querySelector('.win').getBoundingClientRect(); const t = document.querySelector('.task[data-app=explorer]').getBoundingClientRect(); return Math.hypot(a.left + a.width / 2 - t.left - t.width / 2, a.top + a.height / 2 - t.top - t.height / 2); });
+  ok('it lands on its taskbar button', land < 4, `${land}`);
+  await k('2');
+  ok('2 brings it back', await until(p, () => !document.querySelector('.win.min')));
+  await k('r');
+  ok('R opens Run', await seen(p.locator('.win input.field')));
+  await p.keyboard.press('Escape');
+  ok('Escape closes Run', await gone(p.locator('.win input.field')));
+  await k('d');
+  ok('D shows the desktop', await until(p, () => [...document.querySelectorAll('.win')].every((n) => n.matches('.min'))));
+  await k('d');
+  ok('D brings it back', await until(p, () => !document.querySelector('.win.min')));
+  await p.keyboard.down('Control'); await p.keyboard.down('Alt'); await p.keyboard.down('Space');
+  ok('Space peeks', await seen(p.locator('.win.peeked')));
+  await p.keyboard.up('Space');
+  ok('and lets go', await gone(p.locator('.win.peeked')));
+  await p.keyboard.up('Alt'); await p.keyboard.up('Control');
+  await k('x');
+  ok('X opens the Mobility Center', await seen(p.locator('.mobility')));
+  await p.getByLabel('Brightness').press('Home');
+  ok('brightness dims', await seen(p.locator('.dim')));
+  await p.getByLabel('Brightness').press('End');
+  ok('and comes back', await gone(p.locator('.dim')));
+  await k('F4');
+  ok('F4 closes', await gone(p.locator('.mobility')));
+  await k('t');
+  ok('T walks the taskbar', await until(p, () => document.activeElement.matches('.task')));
+  await p.keyboard.press('ArrowRight');
+  ok('arrows go on', (await p.evaluate(() => document.activeElement.dataset.app)) === 'explorer');
+  await k('b');
+  ok('B goes to the corner', await until(p, () => document.activeElement.matches('.tray-btn')));
+  await k('p');
+  await p.keyboard.press('ArrowRight');
+  ok('P asks about the projector', (await p.locator('.projector button.on').textContent()) === 'Duplicate');
+  await p.keyboard.press('Enter');
+  ok('and answers', await seen(p.getByText('The class can see your screen now')));
+  await p.keyboard.press('Escape');
+  ok('Escape closes a message', await gone(p.getByText('The class can see your screen now')));
+  await p.keyboard.press('F1');
+  ok('F1 lists them', await seen(p.locator('.shortcut.used')));
+  await pic(p, 'keys');
+  ok('no mouse', await found(p, 'nomouse'));
+  await k('l');
+  ok('L locks', await seen(p.locator('.logon-go')));
+});
+T('switch', async (p) => {
+  for (const [c, name] of [['calc', 'Calculator'], ['winmine', 'Minesweeper']]) { await run(p, c); await win(p, name).locator('.menubar').waitFor(); }
+  await p.keyboard.down('Alt');
+  await p.keyboard.press('q');
+  ok('the last window is chosen', (await p.locator('.switcher-title').textContent()) === 'Calculator', await p.locator('.switcher').evaluate((n) => [...n.querySelectorAll('button')].map((x) => x.ariaLabel).join()));
+  ok('live pictures', (await p.locator('.switch-card .thumb-view > div').count()) === 2);
+  await pic(p, 'switcher');
+  await p.keyboard.up('Alt');
+  ok('letting go switches', await seen(p.locator('.win:not(.idle)', { hasText: 'Calculator' })));
+  ok('and closes the panel', !(await p.locator('.switcher').count()));
+  await p.keyboard.down('Alt');
+  await p.keyboard.press('q'); await p.keyboard.press('q');
+  await p.keyboard.up('Alt');
+  ok('the desktop is at the end', await until(p, () => [...document.querySelectorAll('.win')].every((n) => n.matches('.min'))));
+  await p.keyboard.press('Control+`');
+  await p.locator('.flip').waitFor();
+  await p.keyboard.press('Escape');
+  ok('Escape leaves Flip 3D', await gone(p.locator('.flip')));
+  await p.keyboard.press('Control+Alt+F4');
+  ok('F4 on the desktop asks', await seen(p.getByText('What do you want the computer to do?')));
+  await p.keyboard.press('Escape');
+  // The real Windows key, once the browser hands it over
+  await p.keyboard.press('F1');
+  await p.getByRole('button', { name: 'Use the whole keyboard' }).click();
+  if (await seen(p.getByText('The whole keyboard is yours'), 4000)) {
+    await p.keyboard.press('Meta');
+    ok('the Windows key opens Start', await seen(p.locator('.start')));
+    await p.keyboard.press('Meta');
+    ok('and closes it', await gone(p.locator('.start')));
+    await p.keyboard.down('Alt'); await p.keyboard.press('Tab');
+    ok('Alt + Tab', await p.locator('.switcher').count());
+    await p.keyboard.up('Alt');
+    await p.keyboard.down('Meta'); await p.keyboard.press('Tab');
+    ok('Windows + Tab', await seen(p.locator('.flip')));
+    await p.keyboard.up('Meta');
+    ok('until it is let go', await gone(p.locator('.flip')));
+  } else ok('says so when it cannot', await seen(p.getByText('This browser keeps some keys')));
+});
+T('files', async (p) => {
+  await p.keyboard.press('ArrowDown');
+  ok('arrows start at the first icon', (await picked(p)) === 'Computer');
+  await p.keyboard.press('ArrowRight');
+  ok('and go sideways', (await picked(p)) === 'Messenger');
+  await p.keyboard.press('r'); await p.keyboard.press('e'); await p.keyboard.press('s');
+  ok('letters find a name', (await picked(p)) === 'Resume.pdf', await picked(p));
+  await p.keyboard.press('Control+c'); await p.keyboard.press('Control+v');
+  ok('copying takes its time', await seen(p.getByText('Time remaining')));
+  await pic(p, 'copying');
+  ok('green on the taskbar', await seen(p.locator('.task[data-app=copying] .task-bar')));
+  ok('a copy arrives', await seen(p.locator('.icon', { hasText: 'Resume - Copy.pdf' }), 15000));
+  await p.locator('.icon', { hasText: 'Resume - Copy.pdf' }).focus();
+  await p.keyboard.press('Enter');
+  ok('and opens', await seen(win(p, 'Resume')));
+  await p.keyboard.press('Control+Alt+F4');
+  await gone(p.locator('.win'));
+  await p.keyboard.press('Control+Alt+e');
+  await p.locator('.explorer').waitFor();
+  await p.keyboard.press('p');
+  ok('letters in a folder', (await p.locator('.files .on').getAttribute('data-name')).startsWith('P'), await p.locator('.files .on').getAttribute('data-name'));
+  await p.keyboard.press('Enter');
+  const crumb = () => p.locator('.crumb').last().textContent();
+  const inside = await crumb();
+  ok('Enter goes in', !inside.includes('Computer'), inside);
+  await p.keyboard.press('ArrowDown');
+  ok('arrows in a folder', (await p.locator('.files .on').count()) === 1);
+  await p.keyboard.press('Backspace');
+  ok('Backspace goes back', (await crumb()).includes('Computer'));
+  await p.keyboard.press('Alt+ArrowRight');
+  ok('Alt + Right goes on', (await crumb()) === inside);
+  await p.keyboard.press('Control+e');
+  ok('Ctrl + E searches', await p.evaluate(() => document.activeElement.matches('.search input')));
+  await p.keyboard.press('Alt+ArrowUp');
+  await p.keyboard.press('Control+v');
+  await p.keyboard.press('Escape');
+  ok('still one page', await p.locator('.taskbar').count());
+});
+T('menus', async (p) => {
+  await run(p, 'notepad');
+  await p.keyboard.type('hello');
+  ok('Notepad has the caret', (await p.locator('.win textarea').inputValue()) === 'hello');
+  await p.keyboard.press('F10');
+  ok('F10 opens a menu', await seen(p.locator('.menubar .menu .mi.hot')));
+  await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter');
+  ok('arrows and Enter choose', await until(p, () => document.querySelector('.win textarea').style.fontSize === '18px'));
+  await p.keyboard.press('Alt+v');
+  await p.keyboard.press('s');
+  ok('a letter chooses', await seen(p.locator('.win .statusbar')));
+  await p.mouse.click(1000, 640, { button: 'right' });
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowDown');
+  ok('submenus', (await p.locator('.menu .menu .hot').textContent()) === 'Medium icons');
+  await p.keyboard.press('ArrowLeft');
+  ok('left goes back', !(await p.locator('.menu .menu').count()) && (await p.locator('.menu .hot').textContent()) === 'View');
+  await p.keyboard.press('Escape');
+  ok('Escape closes it', await gone(p.locator('.menu')));
+  await p.keyboard.press('Control+Escape');
+  await p.locator('.start').waitFor();
+  await p.keyboard.press('ArrowDown');
+  ok('Start: down', (await p.evaluate(() => document.activeElement.textContent)) === 'About Me');
+  await p.keyboard.press('ArrowRight');
+  ok('Start: across', await p.evaluate(() => document.activeElement.matches('.slink')));
+  await p.keyboard.type('calc');
+  ok('Start: a letter searches', (await p.inputValue('.start-search input')) === 'calc');
+  await p.keyboard.press('Enter');
+  ok('and opens', await seen(win(p, 'Calculator')));
+  await win(p, 'Calculator').locator('.menubar').waitFor();
+  await p.keyboard.type('6*7'); await p.keyboard.press('Enter');
+  ok('keys reach the calculator', await seen(p.locator('.win', { hasText: 'Calculator' }).getByText('42', { exact: true })));
+});
+T('osk', async (p) => {
+  await run(p, 'osk');
+  await run(p, 'notepad');
+  const press = (c) => p.click(`.osk [data-code=${c}]`);
+  for (const c of ['ShiftLeft', 'KeyH', 'KeyI', 'Space', 'Digit4', 'Enter', 'KeyU', 'KeyX', 'Backspace']) await press(c);
+  ok('it types', (await p.locator('.win textarea').inputValue()) === 'Hi 4\nu', JSON.stringify(await p.locator('.win textarea').inputValue()));
+  await p.keyboard.down('k');
+  ok('real keys light up', await seen(p.locator('.osk [data-code=KeyK].lit')));
+  await p.keyboard.up('k');
+  await press('MetaLeft'); await press('KeyR');
+  ok('it has a Windows key', await seen(p.locator('.win input.field')));
+  await press('Escape');
+  await p.locator('.win input.field').waitFor({ state: 'detached' });
+  await p.getByLabel('Close the keyboard').click();
+  ok('it goes away', await gone(p.locator('.osk')));
+  await holdClock(p);
+  for (let i = 0; i < 4; i++) await p.keyboard.press('Shift');
+  await freeClock(p);
+  ok('Sticky Keys asks', await seen(p.getByText('Do you want to turn on Sticky Keys?')));
+  ok('sticky', await found(p, 'sticky'));
+  await p.keyboard.press('y');
+  ok('Y means Yes', await gone(p.getByText('Do you want to turn on Sticky Keys?')));
+  await p.keyboard.press('Shift'); await p.keyboard.type('ab');
+  ok('one capital', (await p.locator('.win textarea').inputValue()).endsWith('Ab'), JSON.stringify(await p.locator('.win textarea').inputValue()));
+});
 T('phone', async () => {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const p = await c.newPage();
@@ -647,16 +898,20 @@ T('phone', async () => {
   ok('phone page', (await p.locator('a').count()) > 3 && !e.length, e.join());
 });
 
+// Eight pages at a time: more than that and they mostly wait for each other
+const queue = Object.entries(parts).filter(([n]) => !only || only.split(',').includes(n));
 await Promise.all(
-  Object.entries(parts)
-    .filter(([n]) => !only || only.split(',').includes(n))
-    .map(async ([n, f], i) => {
-      await sleep(i * 120);
+  Array.from({ length: 8 }, async (_, i) => {
+    await sleep(i * 120);
+    while (queue.length) {
+      const [n, f] = queue.shift();
       const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
       if (n !== 'boot') await ctx.addInitScript(() => sessionStorage.setItem('sf-booted', '1'));
       const p = await ctx.newPage();
       const errs = [];
-      p.setDefaultTimeout(7000);
+      p.setDefaultTimeout(process.env.SLOW ? 25000 : 7000);
+      // SLOW=4 pretends the machine is four times slower, like the ones GitHub lends out
+      if (process.env.SLOW) await (await ctx.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW });
       p.on('pageerror', (e) => errs.push(e.message));
       p.on('console', (m) => m.type() === 'error' && !/ERR_|Failed to load|frame/.test(m.text()) && errs.push(m.text().slice(0, 240)));
       await p.goto(`http://localhost:${port}/`);
@@ -672,7 +927,9 @@ await Promise.all(
         bad.push(`${n} errors`);
         console.log('ERRORS', n, [...new Set(errs)].slice(0, 4));
       }
-    }),
+      await ctx.close();
+    }
+  }),
 );
 console.log(`${good} good, ${bad.length} bad`);
 await b.close();

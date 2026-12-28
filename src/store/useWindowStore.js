@@ -4,6 +4,19 @@ import { play } from '../lib/sounds';
 export const TASKBAR = 40;
 const topmost = (windows) => windows.filter((w) => !w.isMinimized && !w.closing).sort((a, b) => b.zIndex - a.zIndex)[0]?.id ?? null;
 
+
+// Where a window goes when it is put away: its own button on the taskbar, seen from its middle
+const dock = (w) => {
+  const task = document.querySelector(`.task[data-app="${w.app}"]`);
+  if (!task) return { dock: null };
+  const W = window.innerWidth;
+  const H = window.innerHeight - TASKBAR;
+  const [x, y, width, height] = w.isMaximized ? [0, 0, W, H] : w.snap ? [w.snap === 'left' ? 0 : W / 2, 0, W / 2, H] : [w.x, w.y, w.width, w.height];
+  const t = task.getBoundingClientRect();
+  return { dock: { x: Math.round(t.left + t.width / 2 - x - width / 2), y: Math.round(t.top + t.height / 2 - y - height / 2), k: Math.min(0.4, Math.max(0.06, 50 / width)) } };
+};
+const away = (w) => ({ ...w, ...dock(w), isMinimized: true });
+
 const useWindowStore = create((set, get) => ({
   windows: [], // { id, app, component, title, icon, x, y, width, height, isMinimized, isMaximized, snap, closing, zIndex, appData }
   activeWindowId: null,
@@ -25,6 +38,7 @@ const useWindowStore = create((set, get) => ({
   setSnapPreview: (snapPreview) => set((s) => (s.snapPreview === snapPreview ? s : { snapPreview })),
   setFlip3d: (flip3d) => set({ flip3d, peekId: null }),
   patchWindow: (id, patch) => set((s) => ({ windows: s.windows.map((w) => (w.id === id ? { ...w, ...patch } : w)) })),
+  setProgress: (id, progress) => { if (get().windows.find((w) => w.id === id)?.progress !== progress) get().patchWindow(id, { progress }); },
   updateWindowTitle: (id, title) => get().patchWindow(id, { title }),
 
   openWindow: (data) => set((s) => {
@@ -63,12 +77,14 @@ const useWindowStore = create((set, get) => ({
     });
     setTimeout(() => set((s) => ({ windows: s.windows.filter((w) => !(w.id === id && w.closing)) })), 170);
   },
+  /** Closed without an answer: the X, Escape, Alt+F4. A message box still has to tell whoever asked. */
+  dismissWindow: (id) => { get().windows.find((w) => w.id === id)?.appData?.resolve?.(null); get().closeWindow(id); },
   closeAll: () => set({ windows: [], activeWindowId: null, peekId: null }),
 
   minimizeWindow: (id) => {
     play('minimize');
     set((s) => {
-      const windows = s.windows.map((w) => (w.id === id ? { ...w, isMinimized: true } : w));
+      const windows = s.windows.map((w) => (w.id === id ? away(w) : w));
       return { windows, activeWindowId: s.activeWindowId === id ? topmost(windows) : s.activeWindowId };
     });
   },
@@ -104,7 +120,7 @@ const useWindowStore = create((set, get) => ({
     const open = s.windows.filter((w) => !w.isMinimized);
     if (open.length) {
       play('minimize');
-      set({ windows: s.windows.map((w) => ({ ...w, isMinimized: true })), activeWindowId: null, minimizedByDesktop: open.map((w) => w.id), peekId: null });
+      set({ windows: s.windows.map((w) => (w.isMinimized ? w : away(w))), activeWindowId: null, minimizedByDesktop: open.map((w) => w.id), peekId: null });
     } else if (s.minimizedByDesktop.length) {
       play('restore');
       const windows = s.windows.map((w) => (s.minimizedByDesktop.includes(w.id) ? { ...w, isMinimized: false } : w));
@@ -116,7 +132,7 @@ const useWindowStore = create((set, get) => ({
     const s = get();
     const others = s.windows.filter((w) => w.id !== id && !w.isMinimized).map((w) => w.id);
     play(others.length ? 'minimize' : 'restore');
-    if (others.length) set({ windows: s.windows.map((w) => (others.includes(w.id) ? { ...w, isMinimized: true } : w)), minimizedByDesktop: others });
+    if (others.length) set({ windows: s.windows.map((w) => (others.includes(w.id) ? away(w) : w)), minimizedByDesktop: others });
     else set({ windows: s.windows.map((w) => (s.minimizedByDesktop.includes(w.id) ? { ...w, isMinimized: false } : w)), minimizedByDesktop: [] });
   },
   // The taskbar's "Cascade", "Stacked" and "Side by side", and the tiling a Hyprland user expects

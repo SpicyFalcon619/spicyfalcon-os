@@ -8,7 +8,38 @@ let wet = null;
 
 const level = () => {
   const { volume, muted } = useConfigStore.getState();
-  return muted ? 0 : Math.pow(volume / 100, 1.6);
+  return muted ? 0 : curve(volume);
+};
+
+// Every program has its own fader in front of the main one, like the Volume Mixer
+export const CHANNELS = ['system', 'player', 'games'];
+const channels = {};
+const curve = (percent) => Math.pow(percent / 100, 1.6);
+const share = (id) => {
+  const { mix } = useConfigStore.getState();
+  return mix[id]?.muted ? 0 : curve(mix[id]?.volume ?? 100);
+};
+const samples = new Float32Array(1024);
+const listen = (node) => {
+  const scope = ctx.createAnalyser();
+  scope.fftSize = 1024;
+  node.connect(scope);
+  return scope;
+};
+const loudest = (scope) => {
+  scope.getFloatTimeDomainData(samples);
+  let top = 0;
+  for (let i = 0; i < samples.length; i++) top = Math.max(top, Math.abs(samples[i]));
+  return top;
+};
+const height = (top) => (top < 0.0008 ? 0 : Math.min(1, Math.pow(top * 2, 0.42)));
+
+/** How loud a channel is right now, 0 to 1: `heard` with every slider applied, `full` as if they were all at the top. */
+export const loudness = (id) => {
+  if (!ctx) return { heard: 0, full: 0 };
+  const top = loudest(channels[id].scope);
+  if (id === 'device') return { heard: height(top), full: 0 };
+  return { heard: height(top * share(id) * level()), full: height(top) };
 };
 
 export const audio = () => {
@@ -20,6 +51,14 @@ export const audio = () => {
     master.gain.value = level();
     const limiter = ctx.createDynamicsCompressor();
     master.connect(limiter).connect(ctx.destination);
+    for (const id of CHANNELS) {
+      const input = ctx.createGain();
+      const fader = ctx.createGain();
+      fader.gain.value = share(id);
+      input.connect(fader).connect(master);
+      channels[id] = { input, fader, scope: listen(input) };
+    }
+    channels.device = { scope: listen(master) };
     // A short, bright room, so the bells do not sound like a test tone
     const seconds = 1.8;
     const impulse = ctx.createBuffer(2, ctx.sampleRate * seconds, ctx.sampleRate);
@@ -31,12 +70,16 @@ export const audio = () => {
     room.buffer = impulse;
     wet = ctx.createGain();
     wet.gain.value = 0.22;
-    wet.connect(room).connect(master);
-    useConfigStore.subscribe(() => master.gain.setTargetAtTime(level(), ctx.currentTime, 0.02));
+    wet.connect(room).connect(channels.system.input);
+    useConfigStore.subscribe(() => {
+      master.gain.setTargetAtTime(level(), ctx.currentTime, 0.02);
+      CHANNELS.forEach((id) => channels[id].fader.gain.setTargetAtTime(share(id), ctx.currentTime, 0.02));
+    });
   }
   return ctx;
 };
-export const output = () => { audio(); return master; };
+export const output = (id = 'player') => { audio(); return channels[id].input; };
+let speaking = 'system'; // whose sound is being made
 
 // Browsers keep a page silent until the visitor clicks or types once.
 let unlocked = false;
@@ -64,8 +107,8 @@ export const note = (n, at = 0, { len = 0.6, gain = 0.2, kind = 'bell', to = nul
   const p = c.createStereoPanner();
   p.pan.value = pan;
   g.connect(p);
-  p.connect(dest || master);
-  if (!dest && kind !== 'square') p.connect(wet);
+  p.connect(dest || channels[speaking].input);
+  if (!dest && speaking === 'system' && kind !== 'square') p.connect(wet);
   const parts = {
     bell: [['sine', 1, 1], ['sine', 2, 0.42], ['sine', 3.01, 0.16], ['sine', 5.4, 0.05]],
     pad: [['triangle', 1, 0.8], ['sine', 2, 0.3], ['sine', 1.004, 0.6]],
@@ -109,7 +152,7 @@ export const noise = (at = 0, { len = 0.2, gain = 0.15, from = 2000, to = 2000, 
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.02, len / 4));
   g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  s.connect(f).connect(g).connect(dest || master);
+  s.connect(f).connect(g).connect(dest || channels[speaking].input);
   s.start(t);
 };
 
@@ -152,6 +195,7 @@ const SOUNDS = {
   message: () => { note(83, 0, { len: 0.25, gain: 0.1, kind: 'pluck' }); note(88, 0.09, { len: 0.25, gain: 0.1, kind: 'pluck' }); note(83, 0.18, { len: 0.4, gain: 0.1, kind: 'pluck' }); },
   nudge: () => { for (let i = 0; i < 7; i++) note(i % 2 ? 45 : 48, i * 0.055, { len: 0.07, gain: 0.22, kind: 'square' }); },
   card: () => noise(0, { len: 0.05, gain: 0.1, from: 4200, to: 2200, q: 1.2 }),
+  sticky: () => { [84, 79, 84, 79].forEach((n, i) => note(n, i * 0.11, { len: 0.1, gain: 0.09, kind: 'square' })); },
   static: () => noise(0, { len: 1.4, gain: 0.1, from: 3000, to: 1200, q: 0.2 }),
   creeper: () => noise(0, { len: 1.4, gain: 0.2, from: 5200, to: 7600, q: 0.6 }),
   dialup: () => {
@@ -170,11 +214,13 @@ export const SOUND_EVENTS = [
   ['connect', 'Device Connect'], ['disconnect', 'Device Disconnect'],
   ['minimize', 'Minimize'], ['restore', 'Restore Up'], ['click', 'Start Navigation'],
 ];
-const SYSTEM = new Set(SOUND_EVENTS.map(([id]) => id));
+const SYSTEM = new Set([...SOUND_EVENTS.map(([id]) => id), 'logon', 'sticky', 'achievement']);
 
 export const play = (name) => {
   const { systemSounds, muted } = useConfigStore.getState();
   if (muted || (!systemSounds && SYSTEM.has(name)) || !unlocked) return;
+  speaking = SYSTEM.has(name) ? 'system' : 'games';
   SOUNDS[name]?.();
+  speaking = 'system';
 };
 export default play;

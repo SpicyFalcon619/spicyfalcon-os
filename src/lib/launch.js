@@ -5,13 +5,14 @@ import useConfigStore from '../store/useConfigStore';
 import { play } from './sounds';
 
 let n = 0;
-const MANY = new Set(['notepad', 'explorer', 'ie', 'cmd', 'photo-viewer', 'project', 'dialog', 'paint', 'pdf']);
+const MANY = new Set(['copying', 'notepad', 'explorer', 'ie', 'cmd', 'photo-viewer', 'project', 'dialog', 'paint', 'pdf']);
 
 /** Open a program. `data` goes to the program, `extra` overrides window fields. */
 export const launch = (app, data = null, extra = {}) => {
   const def = APPS[app];
   if (!def) return null;
   useDesktopStore.getState().dismiss();
+  if (app !== 'dialog') useDesktopStore.setState({ busy: Date.now() });
   if (app === 'sticky') {
     const { note, set } = useConfigStore.getState();
     set({ note: { ...(note || {}), text: note?.text ?? '', open: true } });

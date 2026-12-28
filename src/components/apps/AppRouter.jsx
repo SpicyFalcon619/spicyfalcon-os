@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 
 const page = (load, name) => lazy(() => load().then((m) => ({ default: name ? m[name] : m.default })));
 const settings = () => import('./Settings');
+const tools = () => import('./Tools');
 const small = () => import('./Small');
 const APP = {
   explorer: page(() => import('./Explorer')), ie: page(() => import('./InternetExplorer')), portfolio: page(() => import('./Portfolio')),
@@ -14,6 +15,7 @@ const APP = {
   'control-panel': page(settings, 'ControlPanel'), personalize: page(settings, 'Personalize'), sounds: page(settings, 'Sounds'), mixer: page(settings, 'Mixer'),
   system: page(settings, 'System'), winver: page(settings, 'Winver'), update: page(settings, 'Update'),
   achievements: page(() => import('./Achievements')), gta: page(small, 'Gta'), 'plant-doctor': page(small, 'PlantDoctor'), defrag: page(small, 'Defrag'),
+  keys: page(() => import('./Keys')), mobility: page(tools, 'Mobility'), shutdown: page(tools, 'ShutDown'), copying: page(tools, 'Copying'),
   dialog: page(() => import('./Dialog')),
 };
 

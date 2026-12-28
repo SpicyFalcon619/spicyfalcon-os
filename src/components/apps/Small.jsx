@@ -21,6 +21,7 @@ export const Gta = ({ windowData }) => {
   useEffect(() => { if (page !== 2) return undefined; const t = setInterval(() => setPct((p) => Math.min(cap, p + (ram ? 2 : 1.6))), 110); return () => clearInterval(t); }, [page, cap, ram]);
   const full = pct >= cap;
   useEffect(() => { if (full && page === 2) { play('ding'); if (cap === 100) setPage(3); } }, [full, page, cap]);
+  useEffect(() => { useWindowStore.getState().setProgress(windowData.id, page === 2 ? pct : 0); }, [page, pct, windowData.id]);
   const close = () => useWindowStore.getState().closeWindow(windowData.id);
   const cancel = async () => { if (await message({ title: 'Exit Setup', icon: 'question', text: 'Setup is not complete. The homework can wait, it always has.\n\nStop now?', buttons: ['Yes', 'No'] }) === 'Yes') close(); };
   const finish = async () => {
@@ -79,7 +80,7 @@ export const PlantDoctor = () => {
 
 /* ---------- The most relaxing program ever written ---------- */
 const N = 40 * 17;
-export const Defrag = () => {
+export const Defrag = ({ windowData }) => {
   const first = useMemo(() => Array.from({ length: N }, (_, i) => { const r = Math.sin(i * 12.9898) * 43758.5453; const f = r - Math.floor(r); return f < 0.3 ? 0 : f < 0.56 ? 1 : f < 0.88 ? 2 : 3; }), []);
   const [map, setMap] = useState(first);
   const [on, setOn] = useState(false);
@@ -96,6 +97,7 @@ export const Defrag = () => {
     }, 55);
     return () => clearInterval(t);
   }, [on]);
+  useEffect(() => { useWindowStore.getState().setProgress(windowData.id, on ? (pos / N) * 100 : 0); }, [on, pos, windowData.id]);
   const COL = ['#fff', '#e0403a', '#3b78d8', '#4fb848', '#2b5fc0'];
   return (
     <div className="col" style={{ height: '100%', background: '#f0f0f0', padding: 12, gap: 9 }}>

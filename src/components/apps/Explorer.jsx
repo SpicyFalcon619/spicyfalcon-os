@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
 import useDesktopStore from '../../store/useDesktopStore';
 import { PLACES, TRASH } from '../../data/files';
@@ -6,6 +6,10 @@ import { useDesktopItems } from '../../lib/desktopItems';
 import { launch, message, openItem } from '../../lib/launch';
 import { emptyBin, runEgg } from '../../lib/eggs';
 import { play } from '../../lib/sounds';
+import { copyFiles, deny, pasteFiles } from '../../lib/files';
+import { used } from '../../lib/keys';
+import { isMove, makeFinder, neighbour } from '../../lib/spatial';
+import { typingIn } from '../../lib/typing';
 import { Magnifier } from '../desktop/StartMenu';
 
 const W = '/assets/icons/w7/';
@@ -27,6 +31,9 @@ const Explorer = ({ windowData }) => {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState(null);
   const [typing, setTyping] = useState(null);
+  const root = useRef(null);
+  const search = useRef(null);
+  const [finder] = useState(makeFinder);
   const path = hist[at];
   const place = PLACES[path] || PLACES.computer;
   const { desktop, binned } = useDesktopItems();
@@ -69,17 +76,61 @@ const Explorer = ({ windowData }) => {
     desk.openMenu({ x: e.clientX, y: e.clientY, items: inBin
       ? [{ label: 'Restore', bold: true, action: () => restore(i) }, '-', { label: 'Open', action: () => open(i) }]
       : [{ label: 'Open', bold: true, action: () => open(i) }, i.to && { label: 'Open in new window', action: () => launch('explorer', { path: i.to }) }, '-',
-        { label: 'Delete', action: () => (path === 'system32' ? runEgg('sysfile', i) : message({ title: 'File Access Denied', icon: 'shield', main: 'You need permission to perform this action', text: `You require permission from SpicyFalcon to make changes to:\n${i.name}`, buttons: ['Try Again', 'Cancel'] })) }, '-',
-        { label: 'Properties', action: () => message({ title: `${i.name} Properties`, icon: 'info', main: i.name, text: `Type of file:  ${i.type}${i.size ? `\nSize:  ${i.size}` : ''}\nLocation:  ${place.path}${i.date ? `\nModified:  ${i.date}` : ''}` }) }] });
+        { label: 'Copy', short: 'Ctrl+C', off: i.id === 'recycle-bin', action: () => copyFiles([i]) }, '-',
+        { label: 'Delete', short: 'Del', action: () => remove(i) }, '-',
+        { label: 'Properties', short: 'Alt+Enter', action: () => about(i) }] });
   };
   const spaceMenu = (e) => {
     e.preventDefault(); e.stopPropagation();
     desk.openMenu({ x: e.clientX, y: e.clientY, items: [
       { label: 'View', sub: [['Large icons', 'large'], ['List', 'list'], ['Details', 'details'], ['Tiles', 'tiles']].map(([label, v]) => ({ label, mark: shown === v && 'dot', action: () => setView(v) })) },
       { label: 'Sort by', sub: [['Name', 'name'], ['Date modified', 'date'], ['Type', 'type'], ['Size', 'size']].map(([label, by]) => ({ label, mark: sort?.by === by && 'dot', action: () => setSort({ by }) })) },
-      { label: 'Refresh', action: () => setQuery('') }, '-', { label: 'Paste', off: true }, inBin && { label: 'Empty Recycle Bin', off: !count, action: emptyBin },
+      { label: 'Refresh', action: () => setQuery('') }, '-', { label: 'Paste', short: 'Ctrl+V', off: !useDesktopStore.getState().clip || inBin, action: paste }, inBin && { label: 'Empty Recycle Bin', off: !count, action: emptyBin },
     ] });
   };
+  const remove = (i) => (path === 'desktop' && i.id !== 'recycle-bin' ? (play('recycle'), desk.throwAway([i.id]))
+    : path === 'system32' ? runEgg('sysfile', i) : message({ title: 'File Access Denied', icon: 'shield', main: 'You need permission to perform this action', text: `You require permission from SpicyFalcon to make changes to:\n${i.name}`, buttons: ['Try Again', 'Cancel'] }));
+  const about = (i) => message({ title: `${i.name} Properties`, icon: 'info', main: i.name, text: `Type of file:  ${i.type}${i.size ? `\nSize:  ${i.size}` : ''}\nLocation:  ${place.path}${i.date ? `\nModified:  ${i.date}` : ''}` });
+  const paste = () => (path === 'desktop' ? pasteFiles() : deny(place.title));
+
+  const keys = (e) => {
+    // Every folder window hears the keys; only the one in front answers
+    const win = root.current?.closest('.win:not(.idle):not(.min)');
+    if (!win || e.defaultPrevented || !(win.contains(e.target) || e.target === document.body)) return;
+    if (e.ctrlKey && !e.altKey && ['e', 'f'].includes(e.key.toLowerCase())) { e.preventDefault(); used('find'); search.current.focus(); return; }
+    if ((e.altKey && e.key === 'd') || (e.ctrlKey && e.key === 'l') || e.key === 'F4') { e.preventDefault(); setTyping(place.path); return; }
+    if (e.altKey && !e.ctrlKey && /^Arrow(Left|Right|Up)$/.test(e.key)) {
+      e.preventDefault();
+      used(e.key === 'ArrowUp' ? 'up' : 'back');
+      if (e.key === 'ArrowLeft' && at) step(-1);
+      if (e.key === 'ArrowRight' && at < hist.length - 1) step(1);
+      if (e.key === 'ArrowUp' && place.parent) go(place.parent);
+      return;
+    }
+    const list = [...root.current.querySelectorAll('.files [data-item]')];
+    const pick = (n) => { if (!n) return; n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); setOn(n.dataset.item); };
+    if (typingIn()) { if (e.target === search.current && e.key === 'ArrowDown') { e.preventDefault(); pick(list[0]); } return; }
+    if (e.altKey && e.key === 'Enter' && item) { e.preventDefault(); used('props'); about(item); return; }
+    if (e.key === 'Backspace') { e.preventDefault(); used('back'); if (at) step(-1); return; }
+    if (e.key === 'Delete' && item && !inBin) { used('delete'); remove(item); return; }
+    if (e.ctrlKey && !e.altKey && e.key === 'c') { if (item && !window.getSelection().toString()) { copyFiles([item]); used('copy'); } return; }
+    if (e.ctrlKey && !e.altKey && e.key === 'v') { e.preventDefault(); used('paste'); paste(); return; }
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (isMove(e.key)) {
+      if (e.target.closest('.tree, .nav, .cmdbar') && !/Up|Down/.test(e.key)) return;
+      e.preventDefault();
+      used('arrows');
+      const inTree = e.target.closest('.tree');
+      if (inTree) neighbour([...inTree.querySelectorAll('button')], e.target, e.key)?.focus();
+      else pick(neighbour(list, list.find((n) => n.dataset.item === on), e.key));
+    } else if (/^[\p{L}\p{N}]$/u.test(e.key)) {
+      const i = finder(e.key, list.map((n) => n.dataset.name), list.findIndex((n) => n.dataset.item === on));
+      if (i >= 0) { used('letter'); pick(list[i]); }
+    }
+  };
+  const heard = useRef(keys);
+  useEffect(() => { heard.current = keys; });
+  useEffect(() => { const f = (e) => heard.current(e); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   const typed = (text) => {
     const t = text.trim().toLowerCase().replace(/\\+$/, '');
     const hit = Object.entries(PLACES).find(([id, p]) => p.path.toLowerCase().replace(/\\+$/, '') === t || p.title.toLowerCase() === t || id === t);
@@ -91,23 +142,23 @@ const Explorer = ({ windowData }) => {
   const head = (label, by) => <button type="button" onClick={() => setSort({ by, down: sort?.by === by && !sort.down })}>{label}{sort?.by === by && <span className="drop">{sort.down ? '▼' : '▲'}</span>}</button>;
 
   return (
-    <>
+    <div className="explorer" ref={root}>
       <div className="nav">
         <button type="button" className="nav-round" aria-label="Back" disabled={!at} onClick={() => step(-1)}><Arrow /></button>
         <button type="button" className="nav-round fwd" aria-label="Forward" disabled={at >= hist.length - 1} onClick={() => step(1)}><Arrow flip /></button>
         <div className="address" onClick={(e) => e.target === e.currentTarget && setTyping(place.path)}>
-          <img src={place.icon || `${W}folder.png`} alt="" />
+          <i key={`${path}${at}`} className="addr-load" /><img src={place.icon || `${W}folder.png`} alt="" />
           {typing === null ? crumbs.map((c) => (
             <span key={c} className="crumb"><button type="button" className="tri" tabIndex={-1} aria-hidden="true">▶</button><button type="button" onClick={() => c !== path && go(c)}>{PLACES[c].title}</button></span>
-          )) : <input autoFocus value={typing} aria-label="Address" onChange={(e) => setTyping(e.target.value)} onBlur={() => setTyping(null)} onFocus={(e) => e.target.select()} onKeyDown={(e) => { if (e.key === 'Enter') typed(typing); if (e.key === 'Escape') setTyping(null); }} />}
+          )) : <input autoFocus value={typing} aria-label="Address" onChange={(e) => setTyping(e.target.value)} onBlur={() => setTyping(null)} onFocus={(e) => e.target.select()} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); typed(typing); } if (e.key === 'Escape') setTyping(null); }} />}
           <span className="grow" style={{ height: '100%' }} onClick={() => setTyping(place.path)} />
           <button type="button" className="addr-btn" aria-label="Refresh" title="Refresh" onClick={() => { setQuery(''); play('click'); }}><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#2f7d32" strokeWidth="1.800"><path d="M11 5A4.800 4.800 0 0 0 2 4.500M2 8a4.800 4.800 0 0 0 9 .5" /><path d="M1.500 1.500v3.300h3.300M11.500 11.500V8.200H8.200" /></svg></button>
         </div>
-        <div className="search"><input value={query} placeholder={`Search ${place.title}`} aria-label={`Search ${place.title}`} onChange={(e) => setQuery(e.target.value)} /><Magnifier /></div>
+        <div className="search"><input ref={search} value={query} placeholder={`Search ${place.title}`} aria-label={`Search ${place.title}`} onChange={(e) => setQuery(e.target.value)} /><Magnifier /></div>
       </div>
       <div className="pane">
         <div className="cmdbar">
-          <button type="button" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); desk.openMenu({ x: r.left, y: r.bottom, items: [{ label: 'Cut', off: true }, { label: 'Copy', off: true }, { label: 'Paste', off: true }, '-', { label: 'Select all', off: true }, '-', { label: 'Folder and search options', action: () => launch('control-panel') }, { label: 'Close', action: () => useWindowStore.getState().closeWindow(windowData.id) }] }); }}>Organize<Drop /></button>
+          <button type="button" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); desk.openMenu({ x: r.left, y: r.bottom, items: [{ label: 'Cut', off: true }, { label: 'Copy', short: 'Ctrl+C', off: !item || inBin, action: () => copyFiles([item]) }, { label: 'Paste', short: 'Ctrl+V', off: !useDesktopStore.getState().clip || inBin, action: paste }, '-', { label: 'Select all', off: true }, '-', { label: 'Folder and search options', action: () => launch('control-panel') }, { label: 'Close', action: () => useWindowStore.getState().closeWindow(windowData.id) }] }); }}>Organize<Drop /></button>
           {inBin ? (
             <>
               <button type="button" disabled={!count} onClick={emptyBin}>Empty the Recycle Bin</button>
@@ -139,12 +190,12 @@ const Explorer = ({ windowData }) => {
               <div key={g.label || 'all'}>
                 {g.label && <div className="ghead">{g.label} ({g.items.length})</div>}
                 {shown === 'details' ? <div style={{ marginBottom: g.label ? 16 : 0 }}>{g.items.map((i) => (
-                  <div key={i.id} className={`drow${on === i.id ? ' on' : ''}`} tabIndex={0} role="button" onClick={() => setOn(i.id)} onDoubleClick={() => open(i)} onKeyDown={(e) => e.key === 'Enter' && open(i)} onContextMenu={(e) => itemMenu(e, i)}>
+                  <div key={i.id} data-item={i.id} data-name={i.name} className={`drow${on === i.id ? ' on' : ''}`} tabIndex={0} role="button" onClick={() => setOn(i.id)} onDoubleClick={() => open(i)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.altKey) { e.preventDefault(); open(i); } }} onContextMenu={(e) => itemMenu(e, i)}>
                     <span><img src={i.icon} alt="" /><span className="clip">{i.name}</span></span><span>{i.date}</span><span>{i.type}</span><span>{i.size}</span>
                   </div>
                 ))}</div> : (
                   <div className="grid">{g.items.map((i) => (
-                    <div key={i.id} className={`cell${on === i.id ? ' on' : ''}`} tabIndex={0} role="button" title={i.about ? `${i.type}\n${i.about.slice(0, 180)}...` : undefined} onClick={() => setOn(i.id)} onDoubleClick={() => open(i)} onKeyDown={(e) => e.key === 'Enter' && open(i)} onContextMenu={(e) => itemMenu(e, i)}>
+                    <div key={i.id} data-item={i.id} data-name={i.name} className={`cell${on === i.id ? ' on' : ''}`} tabIndex={0} role="button" title={i.about ? `${i.type}\n${i.about.slice(0, 180)}...` : undefined} onClick={() => setOn(i.id)} onDoubleClick={() => open(i)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.altKey) { e.preventDefault(); open(i); } }} onContextMenu={(e) => itemMenu(e, i)}>
                       <img src={i.thumb || i.icon} alt="" className={i.thumb ? 'thumbed' : ''} />
                       <span className="grow">
                         <span>{i.name}</span>
@@ -165,7 +216,7 @@ const Explorer = ({ windowData }) => {
               : <div>{count} {count === 1 ? 'item' : 'items'}</div>}
         </div>
       </div>
-    </>
+    </div>
   );
 };
 export default Explorer;

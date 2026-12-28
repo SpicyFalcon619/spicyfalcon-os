@@ -33,7 +33,9 @@ const MediaPlayer = ({ windowData }) => {
   const [look, setLook] = useState(0);
   const [loop, setLoop] = useState(true);
   const [mix, setMix] = useState(false);
-  const { volume, muted, setVolume, toggleMute } = useConfigStore();
+  // Its slider is its own lane in the Volume Mixer, not the speakers
+  const { volume = 100, muted = false } = useConfigStore((s) => s.mix.player) || {};
+  const setLane = (patch) => useConfigStore.getState().setMix('player', patch);
   const deck = useRef(null);
   const cv = useRef(null);
   const state = useRef({});
@@ -78,8 +80,8 @@ const MediaPlayer = ({ windowData }) => {
         <Round label="Shuffle" active={mix} onClick={() => setMix(!mix)} d="M0 3h3l6 7h2V8l3 3-3 3v-2H8L2 5H0zM8 3h3V1l3 3-3 3V5H9L8 6 7 4z" /><Round label="Repeat" active={loop} onClick={() => setLoop(!loop)} d="M3 4h7V2l4 3-4 3V6H4v3H2V5zM11 10H4v2L0 9l4-3v2h6V6h2v3z" /><i />
         <Round label="Stop" onClick={() => { deck.current.load(n); setOn(false); }} d="M2 2h10v10H2z" /><Round label="Previous" onClick={() => (secs > 4 ? deck.current.seek(0) : jump(-1))} d="M1 2h2v4l5-4v4l5-4v10L8 8v4L3 8v4H1z" />
         <Round big label={on ? 'Pause' : 'Play'} onClick={toggle} d={on ? 'M2 1h4v12H2zM8 1h4v12H8z' : 'M3 1l10 6-10 6z'} />
-        <Round label="Next" onClick={() => jump(1)} d="M13 2h-2v4L6 2v4L1 2v10l5-4v4l5-4v4h2z" /><i /><Round label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={toggleMute} d="M0 5h3l4-4v12L3 9H0zM9 4q3 3 0 6v-2q1-1 0-2zM10 1q6 6 0 12v-2q4-4 0-8z" />
-        <input type="range" className="wmp-vol" aria-label="Volume" min="0" max="100" value={muted ? 0 : volume} style={{ '--v': `${muted ? 0 : volume}%` }} onChange={(e) => setVolume(Number(e.target.value))} /><div className="wmp-side" />
+        <Round label="Next" onClick={() => jump(1)} d="M13 2h-2v4L6 2v4L1 2v10l5-4v4l5-4v4h2z" /><i /><Round label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={() => setLane({ muted: !muted })} d="M0 5h3l4-4v12L3 9H0zM9 4q3 3 0 6v-2q1-1 0-2zM10 1q6 6 0 12v-2q4-4 0-8z" />
+        <input type="range" className="wmp-vol" aria-label="Volume" min="0" max="100" value={muted ? 0 : volume} style={{ '--v': `${muted ? 0 : volume}%` }} onChange={(e) => setLane({ volume: Number(e.target.value), muted: false })} /><div className="wmp-side" />
       </div>
     </div>
   );

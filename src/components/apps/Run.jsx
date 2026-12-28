@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
+import useDesktopStore from '../../store/useDesktopStore';
 import { APPS } from '../../data/apps';
 import { launch, message } from '../../lib/launch';
 import { runEgg } from '../../lib/eggs';
 
-const NAMES = { mspaint: 'paint', calc: 'calculator', iexplore: 'ie', taskmgr: 'task-manager', control: 'control-panel', wmplayer: 'media-player', winmine: 'minesweeper', sol: 'solitaire', devmgmt: 'device-manager', 'devmgmt.msc': 'device-manager', msconfig: 'system', dfrgui: 'defrag', 'desk.cpl': 'personalize', 'mmsys.cpl': 'sounds', msnmsgr: 'messenger', msn: 'messenger', solitaire: 'solitaire', explorer: 'explorer', resume: 'pdf', regedit: 'system' };
+const NAMES = { mspaint: 'paint', calc: 'calculator', iexplore: 'ie', taskmgr: 'task-manager', control: 'control-panel', wmplayer: 'media-player', winmine: 'minesweeper', sol: 'solitaire', devmgmt: 'device-manager', 'devmgmt.msc': 'device-manager', msconfig: 'system', dfrgui: 'defrag', 'desk.cpl': 'personalize', 'mmsys.cpl': 'sounds', msnmsgr: 'messenger', msn: 'messenger', solitaire: 'solitaire', explorer: 'explorer', resume: 'pdf', regedit: 'system', mblctr: 'mobility', shutdown: 'shutdown', keys: 'keys' };
 export const runCommand = (text) => {
   const t = text.trim().toLowerCase().replace(/\.exe$/, '');
   if (!t) return true;
-  const app = APPS[t] && t !== 'dialog' && t !== 'project' ? t : NAMES[t];
-  if (app) launch(app);
+  const app = APPS[t] && !['dialog', 'project', 'copying'].includes(t) ? t : NAMES[t];
+  if (t === 'osk') useDesktopStore.setState({ osk: true });
+  else if (t === 'displayswitch') useDesktopStore.setState({ projector: 0 });
+  else if (app) launch(app);
   else if (/^(https?:|www\.|spicy:)|\.(com|org|net|io|app|dev)\b/.test(t)) launch('ie', { url: text.trim() });
   else if (/^\\\\|^c:|^p:/.test(t)) launch('explorer', { path: t.startsWith('p') ? 'projects' : 'c' });
   else if (['doge', 'shake', 'matrix', 'nostalgia'].includes(t)) runEgg(t);

@@ -1,8 +1,22 @@
+import { useEffect } from 'react';
 import useWindowStore from '../../store/useWindowStore';
 
 const Dialog = ({ windowData }) => {
   const { icon, main, text, buttons = ['OK'], resolve } = windowData.appData;
   const answer = (b) => { useWindowStore.getState().closeWindow(windowData.id); resolve?.(b); };
+  // Y for Yes, N for No, arrows to walk between the buttons
+  useEffect(() => {
+    const keys = (e) => {
+      if (e.ctrlKey || e.altKey || e.metaKey || useWindowStore.getState().activeWindowId !== windowData.id) return;
+      const all = [...document.querySelectorAll(`[data-win="${windowData.id}"] .btn`)];
+      const at = all.indexOf(document.activeElement);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); all[(at + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length]?.focus(); return; }
+      const hit = e.key.length === 1 && buttons.filter((b) => b.toLowerCase().startsWith(e.key.toLowerCase()));
+      if (hit?.length === 1) { e.preventDefault(); all[buttons.indexOf(hit[0])]?.click(); }
+    };
+    window.addEventListener('keydown', keys);
+    return () => window.removeEventListener('keydown', keys);
+  }, [buttons, windowData.id]);
   return (
     <div className="col" style={{ height: '100%', background: '#fff' }} role="alertdialog" aria-label={windowData.title}>
       <div className="row grow" style={{ alignItems: main ? 'flex-start' : 'center', gap: 12, padding: '18px 14px 12px', overflow: 'auto' }}>

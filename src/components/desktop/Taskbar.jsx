@@ -5,6 +5,7 @@ import { APPS, PINNED_TASKBAR, iconOf } from '../../data/apps';
 import { portfolioData } from '../../data/portfolioData';
 import { launch } from '../../lib/launch';
 import { Items } from '../shared/Menu';
+import { isMove, neighbour } from '../../lib/spatial';
 import Thumb from './Thumb';
 import Tray from './Tray';
 
@@ -58,16 +59,18 @@ const Task = ({ app, wins, panel, setPanel }) => {
     setPanel({ app, kind: 'jump', left: spot(236) });
   };
   const [head, list] = JUMPS[app] || [];
+  const working = wins.find((w) => w.progress > 0 && w.progress < 100);
 
   return (
     <>
       <button
-        ref={ref} type="button" aria-label={wins[0]?.title || def.title} title={wins.length ? undefined : def.title}
-        className={`task${wins.length ? ' open' : ''}${active ? ' active' : ''}${wins.length > 1 ? ' many' : ''}${wins.some((w) => w.flash) ? ' flash' : ''}`}
+        ref={ref} type="button" data-app={app} aria-label={wins[0]?.title || def.title} title={wins.length ? undefined : def.title}
+        className={`task${wins.length ? ' open' : ''}${active ? ' active' : ''}${wins.length > 1 ? ' many' : ''}${wins.some((w) => w.flash) ? ' flash' : ''}${PINNED_TASKBAR.includes(app) ? '' : ' guest'}`}
         style={{ '--hue': def.hue || '150 200 255' }}
         onPointerDown={(e) => e.stopPropagation()} onClick={click} onContextMenu={jump} onPointerEnter={enter} onPointerLeave={() => clearTimeout(timer.current)}
         onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`); }}
       >
+        {working && <i className="task-bar" style={{ width: `${working.progress}%` }} />}
         <img src={icon} alt="" />
       </button>
       {panel?.app === app && panel.kind === 'thumbs' && wins.length > 0 && (
@@ -123,7 +126,7 @@ const Taskbar = () => {
   }, [setPeek]);
 
   const groups = useMemo(() => {
-    const open = windows.filter((w) => !w.closing && w.app !== 'dialog' && APPS[w.app]);
+    const open = windows.filter((w) => !w.closing && !['dialog', 'shutdown'].includes(w.app) && APPS[w.app]);
     const order = [...PINNED_TASKBAR, ...open.map((w) => w.app)];
     return [...new Set(order)].map((app) => [app, open.filter((w) => w.app === app)]);
   }, [windows]);
@@ -148,6 +151,12 @@ const Taskbar = () => {
       ref={bar} className="taskbar" aria-label="Taskbar"
       onPointerDown={(e) => { if (e.target === e.currentTarget || e.target.classList.contains('tasks')) { dismiss(); setPanel(null); } e.stopPropagation(); }}
       onContextMenu={menu}
+      onKeyDown={(e) => {
+        if (!isMove(e.key) || e.ctrlKey || e.altKey || e.target.closest('.flyout, .thumbs, .jump, .menu')) return;
+        e.preventDefault();
+        const list = [...bar.current.querySelectorAll('.orb, .task, .tray-btn, .clock, .peek-strip')];
+        neighbour(list, document.activeElement, e.key)?.focus();
+      }}
       onPointerEnter={() => clearTimeout(leave.current)}
       onPointerLeave={() => { leave.current = setTimeout(() => { setPanel((p) => (p?.kind === 'jump' ? p : null)); setPeek(null); }, 260); }}
     >

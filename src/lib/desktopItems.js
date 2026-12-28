@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { DESKTOP_ITEMS } from '../data/files';
 import useDesktopStore from '../store/useDesktopStore';
 
-const own = (e) => (e.type === 'folder'
+const own = (e) => (e.type === 'link' ? { ...e.link, id: e.id, name: e.name, shortcut: true, own: true } : e.type === 'folder'
   ? { id: e.id, name: e.name, icon: '/assets/icons/w7/folder.png', type: 'File folder', to: 'empty', own: true }
   : { id: e.id, name: e.name, icon: '/assets/icons/w7/txt.png', type: 'Text Document', text: e.text || '', fileId: e.id, own: true });
 

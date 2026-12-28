@@ -27,7 +27,7 @@ export const APPS = {
   'control-panel': { title: 'Control Panel', icon: `${I}control-panel.png`, size: [860, 560], hue: '110 190 255' },
   personalize: { title: 'Personalization', icon: `${W}personalize.png`, size: [860, 580], glass: true, hue: '150 200 255' },
   sounds: { title: 'Sound', icon: `${W}sounds.png`, size: [400, 470], resizable: false, hue: '190 210 230' },
-  mixer: { title: 'Volume Mixer', icon: `${W}sounds.png`, size: [420, 320], resizable: false, hue: '190 210 230' },
+  mixer: { title: 'Volume Mixer', icon: `${W}sounds.png`, size: [500, 340], resizable: false, hue: '190 210 230' },
   system: { title: 'System', icon: `${I}computer.png`, size: [860, 580], glass: true, hue: '120 170 255' },
   'device-manager': { title: 'Device Manager', icon: `${I}device-manager.png`, size: [620, 480], hue: '190 200 215' },
   winver: { title: 'About Windows', icon: `${I}winver.png`, size: [440, 400], resizable: false, hue: '120 170 255' },
@@ -36,6 +36,10 @@ export const APPS = {
   gta: { title: 'GTA Vice City Setup', icon: `${W}gta.png`, size: [520, 400], resizable: false, hue: '255 110 170' },
   'plant-doctor': { title: 'Plant Doctor', icon: `${W}plant.png`, size: [500, 460], hue: '140 220 110', menu: 'Accessories' },
   defrag: { title: 'Disk Defragmenter', icon: `${W}defrag.png`, size: [560, 440], hue: '150 190 240', menu: 'Accessories' },
+  keys: { title: 'Keyboard Shortcuts', icon: `${W}help.png`, size: [760, 560], hue: '120 190 255', menu: 'Accessories' },
+  mobility: { title: 'Windows Mobility Center', icon: `${I}battery-windows.png`, size: [620, 372], resizable: false, hue: '120 190 255', menu: 'Accessories' },
+  shutdown: { title: 'Shut Down Windows', icon: `${W}flag.png`, size: [420, 236], resizable: false, centre: true, hue: '190 210 230' },
+  copying: { title: 'Copying', icon: `${W}folder-open.png`, size: [470, 214], resizable: false, centre: true, hue: '120 220 130' },
   dialog: { title: '', icon: null, size: [400, 170], resizable: false, centre: true, hue: '190 210 230' },
 };
 

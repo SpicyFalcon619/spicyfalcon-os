@@ -1,3 +1,4 @@
+import { EGGS } from '../../data/eggs';
 import { useEffect, useRef, useState } from 'react';
 import useConfigStore from '../../store/useConfigStore';
 import useWindowStore from '../../store/useWindowStore';
@@ -79,7 +80,7 @@ const Holder = ({ g, i }) => {
 };
 
 /* Sticky Notes */
-const FIRST = 'To do:\n- update the resume\n- sleep before 3 AM\n- find the 25 hidden things on this PC\n- stop saying "one last bug"';
+const FIRST = `To do:\n- update the resume\n- sleep before 3 AM\n- find the ${EGGS.length} hidden things on this PC\n- stop saying "one last bug"`;
 const Note = () => {
   const { note, set } = useConfigStore();
   const n = note || { text: FIRST, open: true };

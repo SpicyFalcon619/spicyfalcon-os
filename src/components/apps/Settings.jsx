@@ -1,4 +1,5 @@
 // Control Panel, Personalization, Sound, Volume Mixer, System, About Windows and Windows Update
+import { Fader, MuteKey } from '../shared/Fader';
 import { useEffect, useState } from 'react';
 import useConfigStore, { GLASS_COLOURS } from '../../store/useConfigStore';
 import useWindowStore from '../../store/useWindowStore';
@@ -140,19 +141,34 @@ export const Sounds = ({ windowData }) => {
   );
 };
 
+const PROGRAMS = [['system', 'System Sounds', `${W}sounds.png`], ['player', 'Windows Media Player', `${W}player.png`], ['games', 'Games and Messenger', '/assets/icons/games.png']];
 export const Mixer = () => {
-  const { volume, muted, systemSounds, setVolume, toggleMute, set } = useConfigStore();
-  const Lane = ({ icon, name, value, onChange, off, onMute }) => (
-    <div className="col" style={{ width: 112, alignItems: 'center', gap: 10 }}>
-      <img src={icon} alt="" width="34" height="34" /><div style={{ textAlign: 'center' }}>{name}</div>
-      <div style={{ position: 'relative', width: 30, height: 116 }}><input type="range" className="slider" aria-label={name} min="0" max="100" value={off ? 0 : value} onChange={(e) => onChange(Number(e.target.value))} onPointerUp={() => play('ding')} style={{ position: 'absolute', width: 114, left: -42, top: 47, transform: 'rotate(-90deg)' }} /></div>
-      <button type="button" className="linky" onClick={onMute}>{off ? 'Unmute' : 'Mute'}</button>
-    </div>
-  );
+  const { volume, muted, mix, setVolume, toggleMute, setMix } = useConfigStore();
+  const device = muted ? 0 : volume;
   return (
-    <div className="row" style={{ height: '100%', background: '#fff', alignItems: 'flex-start', padding: '16px 14px', gap: 12 }}>
-      <fieldset className="group-box"><legend>Device</legend>{Lane({ icon: '/assets/icons/volume.png', name: 'Speakers', value: volume, onChange: setVolume, off: muted, onMute: toggleMute })}</fieldset>
-      <fieldset className="group-box grow"><legend>Applications</legend>{Lane({ icon: `${W}sounds.png`, name: 'System Sounds', value: volume, onChange: (v) => { setVolume(v); set({ systemSounds: v > 0 }); }, off: !systemSounds || muted, onMute: () => set({ systemSounds: !systemSounds }) })}</fieldset>
+    <div className="mixer">
+      <fieldset className="group-box">
+        <legend>Device</legend>
+        <div className="lane"><img src="/assets/icons/volume.png" alt="" /><span>Speakers</span><Fader channel="device" label="Speakers" value={device} onChange={setVolume} height={136} /><MuteKey name="the speakers" muted={muted} onClick={toggleMute} /></div>
+      </fieldset>
+      <fieldset className="group-box grow">
+        <legend>Applications</legend>
+        {/* A program can never be louder than the speakers, so its slider moves with theirs */}
+        {PROGRAMS.map(([id, name, icon]) => {
+          const own = mix[id]?.volume ?? 100;
+          const off = muted || mix[id]?.muted;
+          return (
+            <div key={id} className="lane">
+              <img src={icon} alt="" /><span>{name}</span>
+              <Fader
+                channel={id} label={name} height={136} value={off ? 0 : Math.round((device * own) / 100)}
+                onChange={(v) => { if (v > device) setVolume(v); setMix(id, { volume: v >= device ? 100 : Math.round((v / device) * 100), muted: false }); }}
+              />
+              <MuteKey name={name} muted={off} onClick={() => setMix(id, { muted: !mix[id]?.muted })} />
+            </div>
+          );
+        })}
+      </fieldset>
     </div>
   );
 };
@@ -201,7 +217,7 @@ export const Winver = ({ windowData }) => (
   </div>
 );
 
-export const Update = () => {
+export const Update = ({ windowData }) => {
   const [state, setState] = useState('ready');
   const [pct, setPct] = useState(0);
   useEffect(() => {
@@ -209,13 +225,14 @@ export const Update = () => {
     const t = setInterval(() => setPct((p) => { if (p >= 100) { clearInterval(t); setState('done'); return 100; } return Math.min(100, p + (p > 30 && p < 36 ? 0.4 : 3)); }), 110);
     return () => clearInterval(t);
   }, [state]);
+  useEffect(() => { useWindowStore.getState().setProgress(windowData.id, state === 'install' ? pct : 0); }, [state, pct, windowData.id]);
   return (
     <div className="cp" style={{ height: '100%' }}>
       <div className="cp-side"><Link to={() => { setState('ready'); setPct(0); }}>Check for updates</Link><Link to={() => message({ title: 'Update history', text: '10/22/2009  Windows 7 .......... Successful\n7/29/2015   Windows 10 ......... Asked 41 times\n1/14/2020   End of support ..... Ignored' })}>View update history</Link></div>
       <div className="cp-main">
         <h1>Windows Update</h1>
         <div className="row" style={{ border: '1px solid #c9d6e6', borderLeft: `6px solid ${state === 'done' ? '#4aa53a' : '#f2b01e'}`, padding: '16px 18px', gap: 16, alignItems: 'flex-start' }}>
-          <img src={`${W}${state === 'done' ? 'shield' : 'update'}.svg`} alt="" width="38" height="38" />
+          <img src={`${W}${state === 'done' ? 'shield' : 'update'}.png`} alt="" width="38" height="38" />
           <div className="grow">
             <div style={{ fontSize: 14, color: '#039', marginBottom: 7 }}>{{ ready: 'Install updates for your computer', install: 'Installing updates...', done: 'The updates were successfully installed' }[state]}</div>
             {state === 'ready' && <><div style={{ lineHeight: 1.6 }}><b>3 important updates</b> are available<br />Nostalgia Definition Update (KB2009619)<br />Update for sleep schedule (failed 212 times)<br />Upgrade to Windows 10 (you know the one)</div><button type="button" className="btn" style={{ marginTop: 12 }} onClick={() => setState('install')}>Install updates</button></>}

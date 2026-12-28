@@ -24,5 +24,7 @@ export const EGGS = [
   { id: 'bsod', name: 'A problem has been detected', hint: 'Format the wrong drive.' },
   { id: 'matrix', name: 'Unplugged', hint: 'The Command Prompt can show you how deep it goes.' },
   { id: 'threeam', name: 'Just one more commit', hint: 'Be here between three and four in the morning.' },
+  { id: 'sticky', name: 'Leave the Shift key alone', hint: 'Press the key that ruined every game, again and again.' },
+  { id: 'nomouse', name: 'Look, no mouse', hint: 'F1 has a list. Use eight of them.' },
   { id: 'recycler', name: 'You earned 0 tokens', hint: 'Recycle everything.' },
 ];

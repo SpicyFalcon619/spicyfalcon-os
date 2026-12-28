@@ -240,7 +240,7 @@ const CommandPrompt = ({ windowData }) => {
     if (out !== null && out !== undefined) print(out);
   };
   const keys = (e) => {
-    if (e.key === 'Enter') enter();
+    if (e.key === 'Enter') { e.preventDefault(); enter(); }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       at.current = Math.max(0, Math.min(past.current.length, at.current + (e.key === 'ArrowUp' ? -1 : 1)));

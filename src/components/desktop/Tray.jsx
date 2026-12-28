@@ -6,6 +6,8 @@ import useFx from '../../store/useFx';
 import { EGGS } from '../../data/eggs';
 import { launch } from '../../lib/launch';
 import { play } from '../../lib/sounds';
+import { Fader, MuteKey } from '../shared/Fader';
+import { nudgeVolume } from '../../lib/volume';
 
 const useNow = (ms = 1000) => {
   const [now, setNow] = useState(() => new Date());
@@ -107,18 +109,10 @@ const Volume = () => {
   const { volume, muted, setVolume, toggleMute } = useConfigStore();
   return (
     <div className="flyout" style={{ right: 78 }} onPointerDown={(e) => e.stopPropagation()}>
-      <div className="fly-body col" style={{ width: 78, alignItems: 'center' }}>
-        <img src="/assets/icons/volume.png" alt="" width="32" height="32" style={{ margin: '12px 0 8px' }} />
-        <div style={{ height: 142, width: 30, position: 'relative' }}>
-          <input
-            type="range" className="slider" min="0" max="100" value={muted ? 0 : volume} aria-label="Volume"
-            style={{ position: 'absolute', width: 140, left: -55, top: 60, transform: 'rotate(-90deg)' }}
-            onChange={(e) => setVolume(Number(e.target.value))} onPointerUp={() => play('ding')}
-          />
-        </div>
-        <button type="button" onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'} title={muted ? 'Unmute' : 'Mute'} style={{ margin: '8px 0 10px', width: 28, height: 26, border: '1px solid #b8c7d9', borderRadius: 3, background: 'linear-gradient(#fff,#dfe9f5)', display: 'grid', placeItems: 'center' }}>
-          <svg width="17" height="15" viewBox="0 0 17 15" fill="none" stroke="#2f6fb5" strokeWidth="1.300"><path d="M1.500 5h2.500l3.500-3.200v11.400L4 10H1.500z" fill="#2f6fb5" stroke="none" />{muted ? <path d="M10 5l4.500 5M14.500 5L10 10" stroke="#d22" strokeWidth="1.700" /> : <path d="M9.500 5.500q1.300 2 0 4M11.700 3.800q2.500 3.700 0 7.400" />}</svg>
-        </button>
+      <div className="fly-body col" style={{ width: 82, alignItems: 'center' }}>
+        <button type="button" className="device" aria-label="Sounds" title="Speakers: open the sound settings" onClick={() => launch('sounds')}><img src="/assets/icons/volume.png" alt="" width="32" height="32" /></button>
+        <Fader channel="device" label="Volume" value={muted ? 0 : volume} onChange={setVolume} height={128} autoFocus />
+        <MuteKey name="the speakers" muted={muted} onClick={() => { toggleMute(); play('ding'); }} />
         <div className="fly-foot" style={{ width: '100%', padding: '9px 0' }}><button type="button" className="linky" onClick={() => launch('mixer')}>Mixer</button></div>
       </div>
     </div>
@@ -226,7 +220,7 @@ const Tray = () => {
   const found = Object.keys(useEggStore((s) => s.found)).length;
   const battery = useBattery();
   const now = useNow(1000);
-  const icon = (name, title, child) => <button type="button" className={`tray-btn${flyout === name ? ' on' : ''}`} aria-label={title} title={title} onClick={() => toggleFlyout(name)}>{child}</button>;
+  const icon = (name, title, child, more) => <button type="button" className={`tray-btn${flyout === name ? ' on' : ''}`} aria-label={title} title={title} onClick={() => toggleFlyout(name)} {...more}>{child}</button>;
 
   // Up between three and four? The clock noticed.
   useEffect(() => { if (now.getHours() === 3) { const t = setTimeout(() => find('threeam'), 20000); return () => clearTimeout(t); } return undefined; }, [now.getHours()]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -237,7 +231,7 @@ const Tray = () => {
       {icon('action', 'Action Center', <Flag news={found < EGGS.length} />)}
       {icon('battery', `${battery.level}% available${battery.charging ? ' (plugged in)' : ''}`, <Battery {...battery} />)}
       {icon('network', 'Portfolio_5G: Internet access', <Bars />)}
-      {icon('volume', `Speakers: ${muted ? 'Muted' : `${volume}%`}`, <Speaker volume={volume} muted={muted} />)}
+      {icon('volume', `Speakers: ${muted ? 'Muted' : `${volume}%`}`, <Speaker volume={volume} muted={muted} />, { onWheel: (e) => nudgeVolume(e.deltaY < 0 ? 2 : -2) })}
       <button type="button" className={`clock${flyout === 'calendar' ? ' on' : ''}`} title={now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} onClick={() => toggleFlyout('calendar')}>
         {now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}<br />{now.toLocaleDateString('en-US')}
       </button>

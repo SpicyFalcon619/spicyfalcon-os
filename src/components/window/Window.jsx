@@ -1,4 +1,4 @@
-import { memo, useRef, useState, Component } from 'react';
+import { memo, useEffect, useRef, useState, Component } from 'react';
 import useWindowStore, { TASKBAR } from '../../store/useWindowStore';
 import useDesktopStore from '../../store/useDesktopStore';
 import { iconOf } from '../../data/apps';
@@ -38,7 +38,16 @@ const Window = ({ win }) => {
   const drag = useRef(null);
   const clicks = useRef([]);
 
-  const closeKey = () => { if (win.appData?.resolve) win.appData.resolve(null); store.closeWindow(id); };
+  const box7 = win.app === 'dialog' || win.app === 'shutdown'; // a plain question: only an X, no taskbar button
+  const closeKey = () => store.dismissWindow(id);
+
+  // The window in front has the keyboard, at the spot where you left it
+  const frame = useRef(null);
+  const last = useRef(null);
+  useEffect(() => {
+    if (!active || isMinimized || frame.current.contains(document.activeElement)) return;
+    (last.current?.isConnected ? last.current : frame.current).focus({ preventScroll: true });
+  }, [active, isMinimized]);
 
   /* ----- moving, with Aero Snap and Aero Shake ----- */
   const down = (e) => {
@@ -141,7 +150,8 @@ const Window = ({ win }) => {
 
   return (
     <section
-      className={cls} data-win={id} aria-label={title} style={{ ...box, zIndex }}
+      ref={frame} className={cls} data-win={id} aria-label={title} tabIndex={-1} onFocus={(e) => { last.current = e.target; }}
+      style={{ ...box, zIndex, ...(win.dock && { '--dx': `${win.dock.x}px`, '--dy': `${win.dock.y}px`, '--dk': win.dock.k }) }}
       onPointerDownCapture={() => { store.focusWindow(id); useDesktopStore.getState().dismiss(); }}
       onPointerDown={(e) => e.stopPropagation()}
     >
@@ -149,10 +159,10 @@ const Window = ({ win }) => {
         <div key={dir} className="edge" style={{ ...style, cursor: `${dir}-resize` }} onPointerDown={(e) => grab(e, dir)} onPointerMove={stretch} onPointerUp={letGo} onPointerCancel={letGo} />
       ))}
       <header className="caption" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={() => store.toggleMaximize(id)} onContextMenu={systemMenu}>
-        {!win.plain && (!glass || win.app === 'ie') && win.app !== 'dialog' && <img src={iconOf(win)} alt="" />}
+        {!win.plain && (!glass || win.app === 'ie') && !box7 && <img src={iconOf(win)} alt="" />}
         {(!glass || win.app === 'ie') && <span className="caption-text clip">{title}{hang && ' (Not Responding)'}</span>}
         <div className="keys" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-          {win.app !== 'dialog' && (
+          {!box7 && (
             <>
               <button type="button" className="key" aria-label="Minimize" title="Minimize" onClick={() => store.minimizeWindow(id)}>
                 <svg width="12" height="10"><rect x="1.500" y="5.500" width="9" height="3" rx=".6" fill="#fff" stroke="#3c4250" /></svg>
@@ -164,7 +174,7 @@ const Window = ({ win }) => {
               </button>
             </>
           )}
-          <button type="button" className={`key x${win.app === 'dialog' ? ' only' : ''}`} aria-label="Close" title="Close" onClick={closeKey}>
+          <button type="button" className={`key x${box7 ? ' only' : ''}`} aria-label="Close" title="Close" onClick={closeKey}>
             <svg width="13" height="11" viewBox="0 0 13 11"><path d="M1 .7h3L6.500 3.400 9 .7h3L8 5.400l4.200 4.900h-3L6.500 7.300 3.800 10.300h-3L5 5.400z" fill="#fff" stroke="#4a2a28" strokeWidth=".9" strokeLinejoin="round" /></svg>
           </button>
         </div>

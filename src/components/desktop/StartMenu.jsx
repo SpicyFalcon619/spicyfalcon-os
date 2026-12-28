@@ -7,6 +7,7 @@ import { PLACES } from '../../data/files';
 import { portfolioData } from '../../data/portfolioData';
 import { launch, openItem } from '../../lib/launch';
 import { shutDown } from '../../lib/power';
+import { isMove, neighbour } from '../../lib/spatial';
 import { Items } from '../shared/Menu';
 
 const FOLDER = '/assets/icons/w7/folder.png';
@@ -18,7 +19,8 @@ const TREE = [
 // Search looks through programs, control panel pages, projects and every file on the disk
 const INDEX = [
   ...all.map(([id, a]) => ({ group: 'Programs', name: a.title, icon: a.icon, go: () => launch(id) })),
-  ...[['Personalization', 'personalize', 'wallpaper background theme colour'], ['System', 'system', 'computer specs'], ['Device Manager', 'device-manager', 'hardware drivers'], ['Sound', 'sounds', 'volume audio'], ['Volume Mixer', 'mixer', 'volume'], ['Control Panel', 'control-panel', 'settings'], ['About Windows', 'winver', 'version']].map(([name, app, words]) => ({ group: 'Control Panel', name, words, icon: APPS[app].icon, go: () => launch(app) })),
+  ...[['Personalization', 'personalize', 'wallpaper background theme colour'], ['System', 'system', 'computer specs'], ['Device Manager', 'device-manager', 'hardware drivers'], ['Sound', 'sounds', 'volume audio'], ['Volume Mixer', 'mixer', 'volume'], ['Windows Mobility Center', 'mobility', 'brightness battery volume wireless display'], ['Keyboard Shortcuts', 'keys', 'keyboard keys help windows key alt tab'], ['Control Panel', 'control-panel', 'settings'], ['About Windows', 'winver', 'version']].map(([name, app, words]) => ({ group: 'Control Panel', name, words, icon: APPS[app].icon, go: () => launch(app) })),
+  { group: 'Programs', name: 'On-Screen Keyboard', words: 'osk type ease of access', icon: '/assets/icons/w7/config.png', go: () => useDesktopStore.setState({ osk: true }) },
   ...portfolioData.projects.map((p) => ({ group: 'Projects', name: p.name, words: `${p.type} ${p.tags.join(' ')}`, icon: p.icon, go: () => openItem({ name: p.name, icon: p.icon, project: p.id }) })),
   ...Object.entries(PLACES).filter(([id]) => !['projects', 'games', 'libraries'].includes(id)).flatMap(([, place]) => (place.items || []).filter((i) => i.type !== 'File folder' && !(i.app && i.type === 'Application' && !i.egg)).map((i) => ({ group: 'Files', name: i.name, icon: i.icon, go: () => openItem(i) }))),
 ].filter((x, i, list) => list.findIndex((y) => y.group === x.group && y.name === x.name) === i);
@@ -33,6 +35,7 @@ const StartMenu = () => {
   const [more, setMore] = useState(false);
   const [hover, setHover] = useState(null);
   const input = useRef(null);
+  const menu = useRef(null);
   useEffect(() => { input.current?.focus({ preventScroll: true }); }, []);
 
   const hits = useMemo(() => {
@@ -45,7 +48,8 @@ const StartMenu = () => {
   const keys = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setAt((i) => Math.min(hits.length - 1, i + 1)); }
     if (e.key === 'ArrowUp') { e.preventDefault(); setAt((i) => Math.max(0, i - 1)); }
-    if (e.key === 'Enter') { if (hits[at]) go(hits[at].go); else if (query.trim()) go(() => launch('ie', { url: query })); }
+    // Without this the same Enter lands in whatever opens and answers it
+    if (e.key === 'Enter') { e.preventDefault(); if (hits[at]) go(hits[at].go); else if (query.trim()) go(() => launch('ie', { url: query })); }
     if (e.key === 'Escape') { if (query) setQuery(''); else closeStart(); }
   };
   const small = (id, pad = 0) => <button key={id} type="button" className="sitem small" style={{ paddingLeft: 6 + pad }} onClick={() => go(() => launch(id))}><img src={APPS[id].icon} alt="" /><span className="clip">{APPS[id].title}</span></button>;
@@ -56,10 +60,23 @@ const StartMenu = () => {
     ['Control Panel', () => launch('control-panel'), '/assets/icons/control-panel.png'], ['GitHub', () => window.open(portfolioData.personal.github, '_blank', 'noopener'), '/assets/icons/network.png'], ['LinkedIn', () => window.open(portfolioData.personal.linkedin, '_blank', 'noopener'), '/assets/icons/network.png'],
     ['Help and Support', () => launch('ie', { url: 'spicy://help' }), '/assets/icons/w7/help.png'],
   ];
+  // Arrow keys walk through both columns; a letter goes straight back to the search box
+  const walk = (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const inBox = e.target === input.current;
+    if (isMove(e.key) && (!inBox || (!query && e.key !== 'Home' && e.key !== 'End'))) {
+      e.preventDefault();
+      const list = [...menu.current.querySelectorAll('.start-left button, .slink, .shut > button')];
+      const next = neighbour(inBox ? list : [...list, input.current], document.activeElement, inBox && e.key === 'ArrowDown' ? 'Home' : e.key);
+      next?.focus();
+      next?.scrollIntoView({ block: 'nearest' });
+    } else if (!inBox && e.key.length === 1 && e.key !== ' ') input.current.focus();
+    else if (!inBox && e.key === 'Escape') closeStart();
+  };
   let last = null;
 
   return (
-    <nav className="start" aria-label="Start menu" onPointerDown={(e) => { e.stopPropagation(); if (!e.target.closest('.shut')) setMore(false); }} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+    <nav ref={menu} className="start" aria-label="Start menu" onKeyDown={walk} onPointerDown={(e) => { e.stopPropagation(); if (!e.target.closest('.shut')) setMore(false); }} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
       <div className="start-left">
         <div className="start-list">
           {query.trim() ? (
@@ -103,7 +120,7 @@ const StartMenu = () => {
           <button type="button" aria-label="More shut down options" onClick={() => setMore(!more)}><svg width="5" height="8"><path d="M0 0l5 4-5 4z" fill="#fff" /></svg></button>
           {more && (
             <div className="menu" role="menu">
-              <Items onDone={closeStart} items={[
+              <Items onDone={closeStart} onClose={() => setMore(false)} keys first items={[
                 { label: 'Switch user', action: () => useDesktopStore.getState().setPower('locked') },
                 { label: 'Log off', action: () => shutDown('Logging off...', 'logon') },
                 { label: 'Lock', action: () => useDesktopStore.getState().setPower('locked') }, '-',

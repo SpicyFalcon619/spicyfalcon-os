@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
 import Thumb from './Thumb';
 
-/** Windows key + Tab. The browser cannot have that key, so it lives in the taskbar's menu and on Ctrl+`. */
+/** Windows key + Tab, held down. Without the whole keyboard it is on Ctrl+` and in the taskbar's menu, and stays until you choose. */
 const Flip3D = () => {
   const windows = useWindowStore((s) => s.windows).filter((w) => !w.closing);
   const { setFlip3d, restoreWindow, focusWindow } = useWindowStore.getState();
@@ -13,14 +13,17 @@ const Flip3D = () => {
     if (!n) setFlip3d(false);
     const pick = () => { const w = order[at % n]; setFlip3d(false); if (w) { if (w.isMinimized) restoreWindow(w.id); else focusWindow(w.id, true); } };
     const keys = (e) => {
+      if (e.shiftKey && e.key === 'Tab') { e.preventDefault(); setAt((i) => (i - 1 + n) % n); return; }
       if (['Tab', 'ArrowDown', 'ArrowRight', '`'].includes(e.key)) { e.preventDefault(); setAt((i) => (i + 1) % n); }
       if (['ArrowUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); setAt((i) => (i - 1 + n) % n); }
-      if (e.key === 'Enter') pick();
+      if (e.key === 'Enter') { e.preventDefault(); pick(); }
     };
+    const letGo = (e) => { if (e.key === 'Meta' && useWindowStore.getState().flip3d === 'hold') pick(); };
     const wheel = (e) => setAt((i) => (i + (e.deltaY > 0 ? 1 : -1) + n) % n);
     window.addEventListener('keydown', keys);
     window.addEventListener('wheel', wheel);
-    return () => { window.removeEventListener('keydown', keys); window.removeEventListener('wheel', wheel); };
+    window.addEventListener('keyup', letGo);
+    return () => { window.removeEventListener('keyup', letGo); window.removeEventListener('keydown', keys); window.removeEventListener('wheel', wheel); };
   });
   return (
     <div className="flip" role="dialog" aria-label="Switch between windows" onPointerDown={(e) => { e.stopPropagation(); setFlip3d(false); }}>
