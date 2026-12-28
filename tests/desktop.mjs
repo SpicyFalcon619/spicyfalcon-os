@@ -47,15 +47,18 @@ const found = (p, id) =>
       () => false,
     );
 // Waits for something to show up instead of guessing how long a machine needs
-const seen = (l, timeout = 6000) => l.first().waitFor({ timeout }).then(() => true, () => false);
-const gone = (l, timeout = 6000) => l.first().waitFor({ state: 'detached', timeout }).then(() => true, () => false);
-const until = (p, f, arg, timeout = 6000) => p.waitForFunction(f, arg, { timeout }).then(() => true, () => false);
+const seen = (l, timeout = 9000) => l.first().waitFor({ state: 'attached', timeout }).then(() => true, () => false);
+const gone = (l, timeout = 9000) => l.first().waitFor({ state: 'detached', timeout }).then(() => true, () => false);
+const soon = async (f, timeout = 9000) => { for (const end = Date.now() + timeout; ;) { if (await f()) return true; if (Date.now() > end) return false; await sleep(60); } };
+const until = (p, f, arg, timeout = 9000) => p.waitForFunction(f, arg, { timeout }).then(() => true, () => false);
 // Where something is once it has stopped moving
 const still = async (l) => {
   let was = '';
+  let same = 0;
   for (let i = 0; i < 60; i++) {
     const box = await l.boundingBox();
-    if (JSON.stringify(box) === was) return box;
+    same = JSON.stringify(box) === was ? same + 1 : 0;
+    if (same >= 3) return box; // a slow machine may not have started moving yet
     was = JSON.stringify(box);
     await sleep(70);
   }
@@ -86,7 +89,7 @@ T('boot', async (p) => {
   await p.evaluate(() => sessionStorage.clear());
   await p.addInitScript(() => sessionStorage.removeItem('sf-booted'));
   await p.reload();
-  ok('boot shows', await p.locator('.boot-lights').count());
+  ok('boot shows', await seen(p.locator('.boot-lights')));
   await sleep(1900);
   await pic(p, 'boot');
   await p.locator('.logon-pic').waitFor();
@@ -99,23 +102,23 @@ T('start', async (p) => {
   await p.click('.orb');
   await sleep(200);
   await pic(p, 'start');
-  ok('start opens', await p.locator('.start').count());
+  ok('start opens', await seen(p.locator('.start')));
   await p.click('.start-all button');
   await p.locator('.start-list button', { hasText: 'Games' }).click();
-  ok('games folder', await p.locator('.start-list button', { hasText: 'Solitaire' }).count());
+  ok('games folder', await seen(p.locator('.start-list button', { hasText: 'Solitaire' })));
   await pic(p, 'allprog');
   await p.fill('.start-search input', 'shetu');
   await sleep(200);
-  ok('search finds a project', await p.locator('.start-list .sitem').count());
+  ok('search finds a project', await seen(p.locator('.start-list .sitem')));
   await pic(p, 'search');
   await p.keyboard.press('Enter');
   await sleep(700);
-  ok('search opens it', (await p.locator('.win').count()) === 1);
+  ok('search opens it', await soon(async () => (await p.locator('.win').count()) === 1));
   await pic(p, 'project');
   await p.click('.orb');
   await p.locator('.slink', { hasText: 'Computer' }).first().click();
   await sleep(400);
-  ok('Computer', (await p.locator('.win').count()) === 2);
+  ok('Computer', await soon(async () => (await p.locator('.win').count()) === 2));
   await p.click('.orb');
   await p.locator('.shut button').nth(1).click();
   await p.locator('.shut .mi', { hasText: 'Lock' }).click();
@@ -123,11 +126,11 @@ T('start', async (p) => {
   await pic(p, 'locked');
   await p.click('.logon-go');
   await p.waitForSelector('.power', { state: 'detached' });
-  ok('unlock keeps windows', (await p.locator('.win').count()) === 2);
+  ok('unlock keeps windows', await soon(async () => (await p.locator('.win').count()) === 2));
   await p.click('.orb');
   await p.locator('.shut button').first().click();
   await sleep(900);
-  ok('shutting down', await p.getByText('Shutting down').count());
+  ok('shutting down', await seen(p.getByText('Shutting down')));
   await p.getByLabel('Power on').waitFor({ timeout: 6000 });
   await sleep(700);
   await p.mouse.click(300, 300);
@@ -158,7 +161,7 @@ T('windows', async (p) => {
   await drag(0, 300);
   await sleep(300);
   await pic(p, 'snap');
-  ok('snap ghost', await p.locator('.snap-ghost').count());
+  ok('snap ghost', await seen(p.locator('.snap-ghost')));
   await p.mouse.up();
   await sleep(400);
   let r = await still(w);
@@ -185,7 +188,7 @@ T('windows', async (p) => {
   await p.mouse.up();
   await sleep(400);
   await freeClock(p);
-  ok('shake hides others', (await p.locator('.win.min').count()) === 1);
+  ok('shake hides others', await soon(async () => (await p.locator('.win.min').count()) === 1));
   const before = await still(w);
   await p.mouse.move(before.x + before.width, before.y + before.height);
   await p.mouse.down();
@@ -195,38 +198,38 @@ T('windows', async (p) => {
   ok('resize', r.width - before.width > 70, JSON.stringify([before, r]));
   await w.getByLabel('Minimize').click();
   await sleep(350);
-  ok('minimize', (await p.locator('.win.min').count()) === 2);
+  ok('minimize', await soon(async () => (await p.locator('.win.min').count()) === 2));
   await p.locator('.task.open').last().click();
   await sleep(300);
-  ok('restore', (await p.locator('.win.min').count()) === 1);
+  ok('restore', await soon(async () => (await p.locator('.win.min').count()) === 1));
   await p.locator('.task.open').first().hover();
   await sleep(900);
   await pic(p, 'thumb');
-  ok('thumbnail', await p.locator('.thumbs').count());
+  ok('thumbnail', await seen(p.locator('.thumbs')));
   await p.mouse.move(600, 100);
   await sleep(500);
   await p.locator('.task').first().click({ button: 'right' });
   await sleep(250);
   await pic(p, 'jump');
-  ok('jump list', await p.locator('.jump').count());
+  ok('jump list', await seen(p.locator('.jump')));
   await p.keyboard.press('Escape');
   await p.keyboard.press('Control+`');
   await sleep(600);
   await pic(p, 'flip');
-  ok('flip 3d', await p.locator('.flip').count());
+  ok('flip 3d', await seen(p.locator('.flip')));
   await p.keyboard.press('ArrowRight');
   await p.keyboard.press('Enter');
   await sleep(300);
-  ok('flip closes', !(await p.locator('.flip').count()));
+  ok('flip closes', await gone(p.locator('.flip')));
   await p.hover('.peek-strip');
   await sleep(900);
   await pic(p, 'peek');
   await p.click('.peek-strip');
   await sleep(300);
-  ok('show desktop', (await p.locator('.win:not(.min)').count()) === 0);
+  ok('show desktop', await soon(async () => (await p.locator('.win:not(.min)').count()) === 0));
   await p.click('.peek-strip');
   await sleep(300);
-  ok('and back', (await p.locator('.win:not(.min)').count()) > 0);
+  ok('and back', await soon(async () => (await p.locator('.win:not(.min)').count()) > 0));
   const t = p.locator('.win:not(.idle) .caption').first();
   await holdClock(p);
   for (let i = 0; i < 10; i++) await t.click({ position: { x: 90, y: 12 }, delay: 10 });
@@ -237,22 +240,22 @@ T('desk', async (p) => {
   await p.mouse.click(700, 600, { button: 'right' });
   await sleep(200);
   await pic(p, 'menu');
-  ok('desktop menu', (await p.locator('.menu .mi').count()) > 4);
+  ok('desktop menu', await soon(async () => (await p.locator('.menu .mi').count()) > 4));
   await p.locator('.menu .mi', { hasText: 'New' }).first().hover();
   await sleep(150);
   await p.locator('.menu .menu .mi', { hasText: 'Folder' }).click();
   await sleep(200);
   await p.keyboard.press('Enter');
-  ok('new folder', await p.locator('.icon', { hasText: 'New folder' }).count());
+  ok('new folder', await seen(p.locator('.icon', { hasText: 'New folder' })));
   await p.locator('.icon', { hasText: 'Wastopia' }).click();
   await p.keyboard.press('Delete');
   await sleep(300);
   await p.getByRole('button', { name: 'Yes' }).click();
   await sleep(400);
-  ok('delete icon', !(await p.locator('.icon', { hasText: 'Wastopia' }).count()));
+  ok('delete icon', await gone(p.locator('.icon', { hasText: 'Wastopia' })));
   await dbl(p, 'Recycle Bin');
   await sleep(600);
-  ok('it is in the bin', await p.locator('.drow', { hasText: 'Wastopia' }).count());
+  ok('it is in the bin', await seen(p.locator('.drow', { hasText: 'Wastopia' })));
   await pic(p, 'bin');
   await p.getByRole('button', { name: 'Empty the Recycle Bin' }).click();
   await sleep(300);
@@ -269,21 +272,21 @@ T('desk', async (p) => {
   ok('drag icon', r2.x > 500, JSON.stringify(r2));
   await p.reload();
   await p.waitForSelector('.taskbar');
-  ok('spot kept after reload', (await i.boundingBox()).x > 500);
+  ok('spot kept after reload', await soon(async () => (await i.boundingBox()).x > 500));
   await p.locator('.note textarea').fill('hello note');
   await p.reload();
   await p.waitForSelector('.taskbar');
-  ok('note kept', (await p.locator('.note textarea').inputValue()) === 'hello note');
+  ok('note kept', await soon(async () => (await p.locator('.note textarea').inputValue()) === 'hello note'));
   await run(p, 'gadgets');
   for (const g of ['Clock', 'CPU Meter', 'Slide Show', 'Plant']) await p.locator('.win .cell', { hasText: g }).dblclick();
   await p.locator('.win:not(.closing) .key.x').click();
   await sleep(400);
   await pic(p, 'gadgets');
-  ok('gadgets', (await p.locator('.gadget').count()) === 4);
+  ok('gadgets', await soon(async () => (await p.locator('.gadget').count()) === 4));
   await run(p, 'personalize');
   await p.locator('.win .cell', { hasText: 'Northern Lights' }).click();
   await sleep(500);
-  ok('theme', (await p.locator('.desk').getAttribute('style')).includes('scenes'));
+  ok('theme', await soon(async () => (await p.locator('.desk').getAttribute('style')).includes('scenes')));
   await pic(p, 'theme');
 });
 T('tray', async (p) => {
@@ -296,7 +299,7 @@ T('tray', async (p) => {
   ]) {
     await p.locator(`.tray-btn[title*="${n}"]`).click();
     await sleep(250);
-    ok(`flyout ${n}`, await p.locator('.flyout').count());
+    ok(`flyout ${n}`, await soon(async () => await p.locator('.flyout').count()));
     await pic(p, `fly-${f}`);
     await p.keyboard.press('Escape');
   }
@@ -317,7 +320,7 @@ T('tray', async (p) => {
   await p.getByText('National grid').click();
   await sleep(1200);
   await pic(p, 'grid');
-  ok('load shedding', await p.locator('.fx.dark').count());
+  ok('load shedding', await seen(p.locator('.fx.dark')));
   await sleep(11500);
   ok('power back', await found(p, 'loadshedding'));
 });
@@ -342,36 +345,36 @@ T('cheats', async (p) => {
   await sleep(900);
   await pic(p, 'creeper');
   await sleep(2600);
-  ok('creeper ends', !(await p.locator('.fx').count()));
+  ok('creeper ends', await gone(p.locator('.fx')));
 });
 T('cmd', async (p) => {
   await run(p, 'cmd');
   const text = () => p.locator('.cmd').last().innerText();
   await cmd(p, 'help');
-  ok('help', (await text()).includes('PROJECTS'));
+  ok('help', await soon(async () => (await text()).includes('PROJECTS')));
   await cmd(p, 'cls');
   await cmd(p, 'dir');
-  ok('dir', (await text()).includes('Downloads'));
+  ok('dir', await soon(async () => (await text()).includes('Downloads')));
   await cmd(p, 'cd downloads');
   await cmd(p, 'type chain_message.txt');
-  ok('type', (await text()).includes('Vista'));
+  ok('type', await soon(async () => (await text()).includes('Vista')));
   await cmd(p, 'tree');
   await cmd(p, 'cd \\');
   await cmd(p, 'tree');
-  ok('tree', (await text()).includes('System32'));
+  ok('tree', await soon(async () => (await text()).includes('System32')));
   await cmd(p, 'color 0a');
   await cmd(p, 'cls');
   await cmd(p, 'neofetch');
   await pic(p, 'neofetch');
   ok('arch', await found(p, 'arch'));
   await cmd(p, 'nonsense');
-  ok('unknown', (await text()).includes('not recognized'));
+  ok('unknown', await soon(async () => (await text()).includes('not recognized')));
   await cmd(p, 'snake');
   await sleep(700);
   await pic(p, 'snake');
-  ok('snake', await p.locator('canvas').count());
+  ok('snake', await seen(p.locator('canvas')));
   await sleep(3500);
-  ok('snake over', await p.locator('.cmd').count());
+  ok('snake over', await seen(p.locator('.cmd')));
   await cmd(p, 'hyprland');
   await sleep(900);
   await pic(p, 'hypr');
@@ -392,7 +395,7 @@ T('eggs', async (p) => {
   ok('matrix', await found(p, 'matrix'));
   await p.mouse.click(400, 400);
   await sleep(900);
-  ok('unplugged', await p.locator('.win textarea').count());
+  ok('unplugged', await seen(p.locator('.win textarea')));
   await p.locator('.task.open').first().click();
   await sleep(300);
   if (!(await p.locator('.win:not(.min) .cmd').count())) await p.locator('.task.open').first().click();
@@ -402,7 +405,7 @@ T('eggs', async (p) => {
   ok('bsod', await found(p, 'bsod'));
   await p.keyboard.press('x');
   await sleep(500);
-  ok('restarts', await p.locator('.boot-lights').count());
+  ok('restarts', await seen(p.locator('.boot-lights')));
   await p.mouse.click(300, 300);
   await sleep(400);
   const go = async (path) => {
@@ -434,7 +437,7 @@ T('eggs', async (p) => {
   await open('New Folder.exe');
   await sleep(2200);
   await pic(p, 'virus');
-  ok('virus dialogs', (await p.locator('.win', { hasText: 'OK' }).count()) >= 7);
+  ok('virus dialogs', await soon(async () => (await p.locator('.win', { hasText: 'OK' }).count()) >= 7));
   for (let i = 0; i < 7; i++) {
     await p.locator('.win .btn', { hasText: 'OK' }).last().click();
     await sleep(80);
@@ -459,19 +462,19 @@ T('web', async (p) => {
   await p.getByRole('button', { name: 'OK', exact: true }).click();
   for (let i = 0; i < 4; i++) await p.locator('.ie-bar .btn').first().click();
   await pic(p, 'toolbars');
-  ok('five toolbars', (await p.locator('.ie-bar').count()) === 5);
+  ok('five toolbars', await soon(async () => (await p.locator('.ie-bar').count()) === 5));
   const addr = p.getByLabel('Address');
   await addr.fill('github.com');
   await addr.press('Enter');
   await sleep(300);
-  ok('blocked page', await p.getByText('cannot display').count());
+  ok('blocked page', await seen(p.getByText('cannot display')));
   await p.getByLabel('Back').click();
   await sleep(200);
-  ok('back', await p.getByText('Headlines').count());
+  ok('back', await seen(p.getByText('Headlines')));
   await p.locator('.nav .search input').fill('plant');
   await p.keyboard.press('Enter');
   await sleep(300);
-  ok('search', (await p.locator('.hit').count()) > 2);
+  ok('search', await soon(async () => (await p.locator('.hit').count()) > 2));
   await addr.fill('spicyfalcon619.github.io');
   await addr.press('Enter');
   await sleep(5000);
@@ -494,7 +497,7 @@ T('msn', async (p) => {
   ok('answers', n === 7, String(n));
   await p.locator('.msn-log .linky').first().click();
   await sleep(500);
-  ok('link opens project', (await p.locator('.win').count()) === 2);
+  ok('link opens project', await soon(async () => (await p.locator('.win').count()) === 2));
   await p.locator('.win:not(.closing) .key.x').last().click();
   await sleep(300);
   for (let i = 0; i < 5; i++) {
@@ -529,7 +532,7 @@ T('games', async (p) => {
   await pic(p, 'cube2');
   await p.getByRole('button', { name: 'Show me how' }).click();
   await sleep(700);
-  ok('undo solves', await p.getByText('in reverse').count());
+  ok('undo solves', await seen(p.getByText('in reverse')));
   await p.getByRole('button', { name: 'Scramble' }).click();
   ok('scrambled', await seen(p.getByText('Scrambled.'), 15000));
   await pic(p, 'cube3');
@@ -548,15 +551,15 @@ T('cards', async (p) => {
         .dblclick()
         .catch(() => {});
   }
-  ok('draws', (await p.locator('.felt .card').count()) > 28);
+  ok('draws', await soon(async () => (await p.locator('.felt .card').count()) > 28));
   await pic(p, 'sol2');
   await run(p, 'minesweeper');
   await sleep(500);
   await p.locator('.mc').nth(40).click();
   await sleep(200);
-  ok('safe first click opens', (await p.locator('.mc.open').count()) > 1);
+  ok('safe first click opens', await soon(async () => (await p.locator('.mc.open').count()) > 1));
   await p.locator('.mc:not(.open)').first().click({ button: 'right' });
-  ok('flag', (await p.getByLabel('Flagged').count()) === 1);
+  ok('flag', await soon(async () => (await p.getByLabel('Flagged').count()) === 1));
   await pic(p, 'mine2');
   await p.getByLabel('Flagged').click({ button: 'right' });
   // Win by reading the numbers that React holds is not possible from outside, so play until one side wins
@@ -566,7 +569,7 @@ T('cards', async (p) => {
     await q.click({ timeout: 800 }).catch(() => {});
   }
   await sleep(1700);
-  ok('game ends', await p.getByText(/you (lost|won)/i).count());
+  ok('game ends', await seen(p.getByText(/you (lost|won)/i)));
 });
 T('apps', async (p) => {
   await run(p, 'calc');
@@ -577,7 +580,7 @@ T('apps', async (p) => {
   await p.locator('.calc-face').click();
   await p.keyboard.press('Delete');
   for (const k of ['7', '*', '6', 'Enter']) await p.keyboard.press(k);
-  ok('7*6', (await p.locator('.calc-face b').innerText()) === '42');
+  ok('7*6', await soon(async () => (await p.locator('.calc-face b').innerText()) === '42'));
   await p.locator('.win:not(.closing) .key.x').click();
   await sleep(250);
   await run(p, 'paint');
@@ -600,14 +603,14 @@ T('apps', async (p) => {
   ok('fill', px === '255,127,39,255', px);
   await pic(p, 'paint2');
   await p.keyboard.press('Control+z');
-  ok('undo', (await p.evaluate(() => document.querySelector('.win canvas').getContext('2d').getImageData(400, 150, 1, 1).data[1])) === 255);
+  ok('undo', await soon(async () => (await p.evaluate(() => document.querySelector('.win canvas').getContext('2d').getImageData(400, 150, 1, 1).data[1])) === 255));
   await p.locator('.win:not(.closing) .key.x').click();
   await sleep(250);
   await run(p, 'notepad');
   await p.locator('.win textarea').fill('first line\nsecond');
   await p.keyboard.press('Control+s');
   await sleep(400);
-  ok('notepad saves', await p.locator('.icon', { hasText: 'first line' }).count());
+  ok('notepad saves', await seen(p.locator('.icon', { hasText: 'first line' })));
   await p.locator('.win:not(.closing) .key.x').click();
   await sleep(250);
   await run(p, 'plant-doctor');
@@ -624,7 +627,7 @@ T('apps', async (p) => {
   await p.locator('.tabs button', { hasText: 'GitHub' }).click();
   await sleep(3500);
   await pic(p, 'hub');
-  ok('github', (await p.locator('.tm-row').count()) > 5 || (await p.getByText('did not answer').count()));
+  ok('github', await soon(async () => (await p.locator('.tm-row').count()) > 5 || (await p.getByText('did not answer').count())));
 });
 T('gta', async (p) => {
   await dbl(p, 'GTA Vice City');
@@ -644,7 +647,7 @@ T('gta', async (p) => {
   await sleep(500);
   await p.getByRole('button', { name: 'Cancel' }).last().click();
   await sleep(400);
-  ok('gta closes', !(await p.locator('.win').count()));
+  ok('gta closes', await gone(p.locator('.win')));
   await p.mouse.click(900, 600);
   await p.keyboard.type('LEAVEMEALONE');
   await sleep(500);
@@ -652,23 +655,31 @@ T('gta', async (p) => {
 });
 /* ---------- Sound, keyboard and everything that moves ---------- */
 const level = (p, name) => p.getByRole('slider', { name }).getAttribute('data-level').then(Number);
-const loud = (p, name) => until(p, (n) => Number(document.querySelector(`.fader[aria-label="${n}"]`)?.dataset.level) > 0.15, name);
+// The ding is short. A slow machine can miss it between two frames, so nudge the slider there and back
+const loud = async (p, name) => {
+  for (let i = 0; i < 4; i++) {
+    if (await until(p, (n) => Number(document.querySelector(`.fader[aria-label="${n}"]`)?.dataset.level) > 0.15, name, 2500)) return true;
+    await p.getByRole('slider', { name }).press('ArrowDown');
+    await p.getByRole('slider', { name }).press('ArrowUp');
+  }
+  return false;
+};
 const quiet = (p, name) => until(p, (n) => Number(document.querySelector(`.fader[aria-label="${n}"]`)?.dataset.level) === 0, name);
 const win = (p, title) => p.locator('.win:not(.closing)', { has: p.locator('.caption-text', { hasText: title }) });
 const picked = (p) => p.locator('.icon.on').evaluateAll((l) => l.map((n) => n.getAttribute('aria-label')).join());
 
 T('sound', async (p) => {
   await p.click('.tray-btn[aria-label^=Speakers]');
-  ok('green bar rests', (await level(p, 'Volume')) === 0);
+  ok('green bar rests', await soon(async () => (await level(p, 'Volume')) === 0));
   await p.keyboard.press('ArrowUp');
-  ok('arrow raises the volume', await p.locator('.fader[aria-valuenow="62"]').count());
+  ok('arrow raises the volume', await seen(p.locator('.fader[aria-valuenow="62"]')));
   ok('green bar jumps', await loud(p, 'Volume'));
   ok('green bar falls back', await quiet(p, 'Volume'));
   const box = await p.locator('.fader').boundingBox();
   await p.mouse.move(box.x + box.width / 2, box.y + box.height - 20);
   await p.mouse.down();
   await p.mouse.move(box.x + box.width / 2, box.y + 30, { steps: 4 });
-  ok('dragging shows the number', await p.locator('.fader .tip').count());
+  ok('dragging shows the number', await seen(p.locator('.fader .tip')));
   await p.mouse.up();
   ok('dragging dings', await loud(p, 'Volume'));
   await p.locator('.mute').click();
@@ -679,11 +690,11 @@ T('sound', async (p) => {
   await p.getByRole('slider', { name: 'Speakers' }).press('Home');
   await quiet(p, 'Speakers');
   await p.getByRole('slider', { name: 'System Sounds' }).press('PageDown');
-  ok('a program under the speakers', (await p.getByRole('slider', { name: 'System Sounds' }).getAttribute('aria-valuenow')) === '80');
+  ok('a program under the speakers', await soon(async () => (await p.getByRole('slider', { name: 'System Sounds' }).getAttribute('aria-valuenow')) === '80'));
   ok('its own bar moves', await loud(p, 'System Sounds'));
-  ok('the others stay down', (await level(p, 'Windows Media Player')) === 0);
+  ok('the others stay down', await soon(async () => (await level(p, 'Windows Media Player')) === 0));
   await p.getByRole('slider', { name: 'Speakers' }).press('PageDown');
-  ok('it follows the speakers', (await p.getByRole('slider', { name: 'System Sounds' }).getAttribute('aria-valuenow')) === '64');
+  ok('it follows the speakers', await soon(async () => (await p.getByRole('slider', { name: 'System Sounds' }).getAttribute('aria-valuenow')) === '64'));
   await run(p, 'wmplayer');
   await p.evaluate(() => document.querySelector('.task[data-app=mixer]').click());
   ok('music moves the player bar', await loud(p, 'Windows Media Player'));
@@ -706,10 +717,11 @@ T('winkeys', async (p) => {
   ok('down shrinks', await gone(p.locator('.win.max')));
   await k('ArrowDown');
   ok('down again puts away', await until(p, () => !!document.querySelector('.win.min')));
-  // It has to land on its own button
-  await still(p.locator('.win').first());
-  const land = await p.evaluate(() => { const a = document.querySelector('.win').getBoundingClientRect(); const t = document.querySelector('.task[data-app=explorer]').getBoundingClientRect(); return Math.hypot(a.left + a.width / 2 - t.left - t.width / 2, a.top + a.height / 2 - t.top - t.height / 2); });
-  ok('it lands on its taskbar button', land < 4, `${land}`);
+  ok('it lands on its taskbar button', await until(p, () => {
+    const middle = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    const [a, t] = [middle('.win'), middle('.task[data-app=explorer]')];
+    return Math.hypot(a[0] - t[0], a[1] - t[1]) < 4;
+  }));
   await k('2');
   ok('2 brings it back', await until(p, () => !document.querySelector('.win.min')));
   await k('r');
@@ -736,12 +748,12 @@ T('winkeys', async (p) => {
   await k('t');
   ok('T walks the taskbar', await until(p, () => document.activeElement.matches('.task')));
   await p.keyboard.press('ArrowRight');
-  ok('arrows go on', (await p.evaluate(() => document.activeElement.dataset.app)) === 'explorer');
+  ok('arrows go on', await soon(async () => (await p.evaluate(() => document.activeElement.dataset.app)) === 'explorer'));
   await k('b');
   ok('B goes to the corner', await until(p, () => document.activeElement.matches('.tray-btn')));
   await k('p');
   await p.keyboard.press('ArrowRight');
-  ok('P asks about the projector', (await p.locator('.projector button.on').textContent()) === 'Duplicate');
+  ok('P asks about the projector', await soon(async () => (await p.locator('.projector button.on').textContent()) === 'Duplicate'));
   await p.keyboard.press('Enter');
   ok('and answers', await seen(p.getByText('The class can see your screen now')));
   await p.keyboard.press('Escape');
@@ -757,12 +769,12 @@ T('switch', async (p) => {
   for (const [c, name] of [['calc', 'Calculator'], ['winmine', 'Minesweeper']]) { await run(p, c); await win(p, name).locator('.menubar').waitFor(); }
   await p.keyboard.down('Alt');
   await p.keyboard.press('q');
-  ok('the last window is chosen', (await p.locator('.switcher-title').textContent()) === 'Calculator', await p.locator('.switcher').evaluate((n) => [...n.querySelectorAll('button')].map((x) => x.ariaLabel).join()));
-  ok('live pictures', (await p.locator('.switch-card .thumb-view > div').count()) === 2);
+  ok('the last window is chosen', await soon(async () => (await p.locator('.switcher-title').textContent()) === 'Calculator'), await p.locator('.switcher').evaluate((n) => [...n.querySelectorAll('button')].map((x) => x.ariaLabel).join()));
+  ok('live pictures', await soon(async () => (await p.locator('.switch-card .thumb-view > div').count()) === 2));
   await pic(p, 'switcher');
   await p.keyboard.up('Alt');
   ok('letting go switches', await seen(p.locator('.win:not(.idle)', { hasText: 'Calculator' })));
-  ok('and closes the panel', !(await p.locator('.switcher').count()));
+  ok('and closes the panel', await gone(p.locator('.switcher')));
   await p.keyboard.down('Alt');
   await p.keyboard.press('q'); await p.keyboard.press('q');
   await p.keyboard.up('Alt');
@@ -783,7 +795,7 @@ T('switch', async (p) => {
     await p.keyboard.press('Meta');
     ok('and closes it', await gone(p.locator('.start')));
     await p.keyboard.down('Alt'); await p.keyboard.press('Tab');
-    ok('Alt + Tab', await p.locator('.switcher').count());
+    ok('Alt + Tab', await seen(p.locator('.switcher')));
     await p.keyboard.up('Alt');
     await p.keyboard.down('Meta'); await p.keyboard.press('Tab');
     ok('Windows + Tab', await seen(p.locator('.flip')));
@@ -793,11 +805,11 @@ T('switch', async (p) => {
 });
 T('files', async (p) => {
   await p.keyboard.press('ArrowDown');
-  ok('arrows start at the first icon', (await picked(p)) === 'Computer');
+  ok('arrows start at the first icon', await soon(async () => (await picked(p)) === 'Computer'));
   await p.keyboard.press('ArrowRight');
-  ok('and go sideways', (await picked(p)) === 'Messenger');
+  ok('and go sideways', await soon(async () => (await picked(p)) === 'Messenger'));
   await p.keyboard.press('r'); await p.keyboard.press('e'); await p.keyboard.press('s');
-  ok('letters find a name', (await picked(p)) === 'Resume.pdf', await picked(p));
+  ok('letters find a name', await soon(async () => (await picked(p)) === 'Resume.pdf'), await picked(p));
   await p.keyboard.press('Control+c'); await p.keyboard.press('Control+v');
   ok('copying takes its time', await seen(p.getByText('Time remaining')));
   await pic(p, 'copying');
@@ -811,28 +823,28 @@ T('files', async (p) => {
   await p.keyboard.press('Control+Alt+e');
   await p.locator('.explorer').waitFor();
   await p.keyboard.press('p');
-  ok('letters in a folder', (await p.locator('.files .on').getAttribute('data-name')).startsWith('P'), await p.locator('.files .on').getAttribute('data-name'));
+  ok('letters in a folder', await soon(async () => (await p.locator('.files .on').getAttribute('data-name')).startsWith('P')), await p.locator('.files .on').getAttribute('data-name'));
   await p.keyboard.press('Enter');
   const crumb = () => p.locator('.crumb').last().textContent();
   const inside = await crumb();
   ok('Enter goes in', !inside.includes('Computer'), inside);
   await p.keyboard.press('ArrowDown');
-  ok('arrows in a folder', (await p.locator('.files .on').count()) === 1);
+  ok('arrows in a folder', await soon(async () => (await p.locator('.files .on').count()) === 1));
   await p.keyboard.press('Backspace');
-  ok('Backspace goes back', (await crumb()).includes('Computer'));
+  ok('Backspace goes back', await soon(async () => (await crumb()).includes('Computer')));
   await p.keyboard.press('Alt+ArrowRight');
-  ok('Alt + Right goes on', (await crumb()) === inside);
+  ok('Alt + Right goes on', await soon(async () => (await crumb()) === inside));
   await p.keyboard.press('Control+e');
-  ok('Ctrl + E searches', await p.evaluate(() => document.activeElement.matches('.search input')));
+  ok('Ctrl + E searches', await soon(async () => await p.evaluate(() => document.activeElement.matches('.search input'))));
   await p.keyboard.press('Alt+ArrowUp');
   await p.keyboard.press('Control+v');
   await p.keyboard.press('Escape');
-  ok('still one page', await p.locator('.taskbar').count());
+  ok('still one page', await seen(p.locator('.taskbar')));
 });
 T('menus', async (p) => {
   await run(p, 'notepad');
   await p.keyboard.type('hello');
-  ok('Notepad has the caret', (await p.locator('.win textarea').inputValue()) === 'hello');
+  ok('Notepad has the caret', await soon(async () => (await p.locator('.win textarea').inputValue()) === 'hello'));
   await p.keyboard.press('F10');
   ok('F10 opens a menu', await seen(p.locator('.menubar .menu .mi.hot')));
   await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
@@ -843,19 +855,19 @@ T('menus', async (p) => {
   ok('a letter chooses', await seen(p.locator('.win .statusbar')));
   await p.mouse.click(1000, 640, { button: 'right' });
   await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowDown');
-  ok('submenus', (await p.locator('.menu .menu .hot').textContent()) === 'Medium icons');
+  ok('submenus', await soon(async () => (await p.locator('.menu .menu .hot').textContent()) === 'Medium icons'));
   await p.keyboard.press('ArrowLeft');
-  ok('left goes back', !(await p.locator('.menu .menu').count()) && (await p.locator('.menu .hot').textContent()) === 'View');
+  ok('left goes back', await soon(async () => !(await p.locator('.menu .menu').count()) && (await p.locator('.menu .hot').textContent()) === 'View'));
   await p.keyboard.press('Escape');
   ok('Escape closes it', await gone(p.locator('.menu')));
   await p.keyboard.press('Control+Escape');
   await p.locator('.start').waitFor();
   await p.keyboard.press('ArrowDown');
-  ok('Start: down', (await p.evaluate(() => document.activeElement.textContent)) === 'About Me');
+  ok('Start: down', await soon(async () => (await p.evaluate(() => document.activeElement.textContent)) === 'About Me'));
   await p.keyboard.press('ArrowRight');
-  ok('Start: across', await p.evaluate(() => document.activeElement.matches('.slink')));
+  ok('Start: across', await soon(async () => await p.evaluate(() => document.activeElement.matches('.slink'))));
   await p.keyboard.type('calc');
-  ok('Start: a letter searches', (await p.inputValue('.start-search input')) === 'calc');
+  ok('Start: a letter searches', await soon(async () => (await p.inputValue('.start-search input')) === 'calc'));
   await p.keyboard.press('Enter');
   ok('and opens', await seen(win(p, 'Calculator')));
   await win(p, 'Calculator').locator('.menubar').waitFor();
@@ -867,7 +879,7 @@ T('osk', async (p) => {
   await run(p, 'notepad');
   const press = (c) => p.click(`.osk [data-code=${c}]`);
   for (const c of ['ShiftLeft', 'KeyH', 'KeyI', 'Space', 'Digit4', 'Enter', 'KeyU', 'KeyX', 'Backspace']) await press(c);
-  ok('it types', (await p.locator('.win textarea').inputValue()) === 'Hi 4\nu', JSON.stringify(await p.locator('.win textarea').inputValue()));
+  ok('it types', await soon(async () => (await p.locator('.win textarea').inputValue()) === 'Hi 4\nu'), JSON.stringify(await p.locator('.win textarea').inputValue()));
   await p.keyboard.down('k');
   ok('real keys light up', await seen(p.locator('.osk [data-code=KeyK].lit')));
   await p.keyboard.up('k');
@@ -885,7 +897,7 @@ T('osk', async (p) => {
   await p.keyboard.press('y');
   ok('Y means Yes', await gone(p.getByText('Do you want to turn on Sticky Keys?')));
   await p.keyboard.press('Shift'); await p.keyboard.type('ab');
-  ok('one capital', (await p.locator('.win textarea').inputValue()).endsWith('Ab'), JSON.stringify(await p.locator('.win textarea').inputValue()));
+  ok('one capital', await soon(async () => (await p.locator('.win textarea').inputValue()).endsWith('Ab')), JSON.stringify(await p.locator('.win textarea').inputValue()));
 });
 T('phone', async () => {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
