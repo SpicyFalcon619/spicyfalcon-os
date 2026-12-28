@@ -9,6 +9,14 @@ const parts = {};
 const T = (n, f) => {
   parts[n] = f;
 };
+// A hidden Chrome that locks the mouse holds the real one too, so here the lock is only pretended
+const noLock = () => {
+  let held = null;
+  const tell = () => document.dispatchEvent(new Event('pointerlockchange'));
+  Object.defineProperty(document, 'pointerLockElement', { get: () => held, configurable: true });
+  Element.prototype.requestPointerLock = function () { held = this; setTimeout(tell); return Promise.resolve(); };
+  document.exitPointerLock = () => { held = null; setTimeout(tell); };
+};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Shaking a window and clicking it impatiently only count when they happen within about a second.
 // A slow machine cannot move the mouse that fast, so the page's clock stands still meanwhile.
@@ -779,7 +787,11 @@ T('pinball', async (p) => {
   await sleep(900);
   await p.keyboard.up('Space');
   ok('launched', await stage(p, () => !window.stage.look().inLane));
-  for (let i = 0; i < 80 && !(await look(p)).score; i++) { await p.keyboard.press(i % 2 ? 'z' : '/', { delay: 60 }); await sleep(40); }
+  // A ball can also drain without touching anything: then the next one goes up
+  for (const end = Date.now() + 45000; Date.now() < end && !(await look(p)).score;) {
+    if ((await look(p)).inLane) { await p.keyboard.down('Space'); await sleep(900); await p.keyboard.up('Space'); }
+    for (const k of ['z', '/']) { await p.keyboard.press(k, { delay: 60 }); await sleep(40); }
+  }
   ok('it scores', (await look(p)).score > 0);
   await pic(p, 'pinball');
 });
@@ -1342,9 +1354,30 @@ T('doom', async (p) => {
   ok('DOOM draws', await until(p, () => window.stage?.look?.().frames > 30, null, 60000));
   await sleep(process.env.PICTURES ? 6000 : 500);
   await pic(p, 'doom');
-  // Past the title, then the oldest cheat
-  for (const k of ['Escape', 'Enter', 'Enter', 'Enter']) { await p.keyboard.press(k, { delay: 120 }); await sleep(700); }
+  const w = win(p, 'DOOM');
+  ok('DOOM explains its keys', await seen(w.getByText('Look around')));
+  await w.getByRole('button', { name: 'Play', exact: true }).click();
+  ok('the card goes away', await gone(w.locator('.doom-keys')));
+  // Wait for a key to reach the game, then watch what the game does with it: its picture moves
+  await p.evaluate(() => { const ci = window.stage.pc.current; window.sent = []; const was = ci.sendKeyEvent.bind(ci); ci.sendKeyEvent = (k, on) => { window.sent.push([k, on]); was(k, on); }; const turn = ci.sendMouseRelativeMotion.bind(ci); ci.sendMouseRelativeMotion = (x, y) => { window.turned = (window.turned || 0) + x; turn(x, y); }; });
+  await sleep(700);
+  const box = await w.locator('canvas').boundingBox();
+  const mid = [box.x + box.width / 2, box.y + box.height / 2];
+  await p.mouse.move(...mid);
+  for (let i = 0; i < 4; i++) { await p.mouse.down(); await sleep(120); await p.mouse.up(); await sleep(700); }
   await sleep(1500);
+  await p.mouse.move(mid[0] + 90, mid[1], { steps: 9 });
+  ok('the mouse turns', await until(p, () => window.turned > 200));
+  await p.keyboard.press('d', { delay: 200 });
+  ok('D steps aside', await until(p, () => JSON.stringify(window.sent).includes('[68,true],[266,true],[68,false],[266,false]')));
+  await p.mouse.wheel(0, 100);
+  ok('the wheel changes weapons', await until(p, () => window.sent.some(([k, on]) => k === 51 && on)));
+  await p.evaluate(() => document.exitPointerLock());
+  ok('Esc opens the menu', await until(p, () => window.sent.some(([k, on]) => k === 256 && on)));
+  await sleep(500);
+  await p.keyboard.press('Escape', { delay: 120 });
+  // The oldest cheat
+  await sleep(500);
   await p.keyboard.type('iddqd', { delay: 110 });
   ok('god mode', await found(p, 'doom'));
   await pic(p, 'doom-play');
@@ -1375,6 +1408,7 @@ await Promise.all(
       const [n, f] = queue.shift();
       const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
       if (n !== 'boot') await ctx.addInitScript(() => sessionStorage.setItem('sf-booted', '1'));
+      await ctx.addInitScript(noLock);
       const p = await ctx.newPage();
       const errs = [];
       p.setDefaultTimeout(process.env.SLOW ? 25000 : 7000);
