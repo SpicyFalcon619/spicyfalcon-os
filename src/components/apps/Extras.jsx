@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
 import useConfigStore from '../../store/useConfigStore';
 import { APPS } from '../../data/apps';
-import { launch, message } from '../../lib/launch';
+import { launch, message, openWeb } from '../../lib/launch';
 import { best, forgetScores, tally } from '../../lib/scores';
 import { play } from '../../lib/sounds';
 import { SAVERS, runSaver } from '../../lib/savers';
@@ -78,7 +78,7 @@ export const Zone = ({ windowData }) => {
         {on && !ended && <><h2>Looking for other players...</h2><p>Waiting for the game server.</p><div className="progress marquee"><i /></div></>}
         {ended && <><h2>Nobody is there any more</h2><p>Microsoft switched the servers of its Internet games off on January 22, 2020. This one was only ever playable online, so nothing is left to play it against.</p><p>Microsoft still has games for the browser on its own site.</p></>}
       </div>
-      <footer>{ended ? <button type="button" className="btn" onClick={() => window.open(SITE, '_blank', 'noopener,noreferrer')}>Microsoft's game site</button> : <button type="button" className="btn default" disabled={on} onClick={() => setOn(true)}>Play</button>}<button type="button" className="btn" onClick={() => close(windowData)}>{ended ? 'Close' : 'Quit'}</button></footer>
+      <footer>{ended ? <button type="button" className="btn" onClick={() => openWeb(SITE)}>Microsoft's game site</button> : <button type="button" className="btn default" disabled={on} onClick={() => setOn(true)}>Play</button>}<button type="button" className="btn" onClick={() => close(windowData)}>{ended ? 'Close' : 'Quit'}</button></footer>
     </div>
   );
 };

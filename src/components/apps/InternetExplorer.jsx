@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
 import { Magnifier } from '../desktop/StartMenu';
-import { launch, message } from '../../lib/launch';
+import { launch, message, openWeb } from '../../lib/launch';
 import { portfolioData } from '../../data/portfolioData';
 import { PAGES } from './RetroWeb';
 
 const HOME = 'spicy://home';
 // These sites refuse to be shown inside another page
-const BLOCKED = ['github.com', 'linkedin.com', 'spotify.com', 'instagram.com', 'twitter.com', 'x.com', 'facebook.com', 'google.com', 'youtube.com', 'notion.so', 'notion.site', 'figma.com', 'canva.com', 'bing.com', 'orcid.org', 'wikipedia.org', 'microsoft.com', 'reddit.com'];
+const BLOCKED = ['github.com', 'linkedin.com', 'spotify.com', 'instagram.com', 'twitter.com', 'x.com', 'facebook.com', 'google.com', 'youtube.com', 'notion.so', 'notion.site', 'figma.com', 'canva.com', 'bing.com', 'orcid.org', 'wikipedia.org', 'microsoft.com', 'msn.com', 'reddit.com', 'otium-library.vercel.app'];
 const host = (url) => { try { return new URL(url).hostname; } catch { return url; } };
 const blocked = (url) => BLOCKED.some((b) => host(url) === b || host(url).endsWith(`.${b}`));
+// Known to work in here; any other address may turn out to be an empty page
+const OPEN = ['spicyfalcon619.github.io', 'nestly-core.vercel.app', 'shetu-congress.vercel.app', 'mandela-catalogue.vercel.app', 'project-wastopia.vercel.app'];
 const FAVES = [['SpicyNet', HOME], ['SpicyTube', 'spicy://tube'], ['SpicyBook', 'spicy://book'], ['My portfolio', 'https://spicyfalcon619.github.io'], ['Nestly', 'https://nestly-core.vercel.app'], ['Drawer 378', 'https://spicyfalcon619.github.io/University/'], ['GitHub', portfolioData.personal.github]];
 const BARS = ['SpicySearch', 'Free Smileys 4 U', 'WeatherBuddy', 'Coupon Wizard', 'Ringtone Central', 'My Horoscope Bar', 'PC Speed Doctor', 'Cursor Mania'];
 const tidy = (text) => {
@@ -32,6 +34,7 @@ const InternetExplorer = ({ windowData }) => {
   const [busy, setBusy] = useState(!first.startsWith('spicy:'));
   const [bars, setBars] = useState(appData?.toolbars || 0);
   const [turn, setTurn] = useState(0);
+  const [hint, setHint] = useState(true);
   const frame = useRef(null);
   const url = hist[at];
   const local = url.startsWith('spicy:');
@@ -78,8 +81,8 @@ const InternetExplorer = ({ windowData }) => {
             : blocked(url) ? (
               <div className="ie-error"><img src="/assets/icons/w7/info.png" alt="" width="40" height="40" /><div><h1>Internet Explorer cannot display the webpage</h1>
                 <p><b>{host(url)}</b> does not allow itself to be shown inside another website. That is its own security rule, not a fault here.</p>
-                <p>What you can try:</p><p><button type="button" className="btn default" onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}>Open it in a new tab</button></p></div></div>
-            ) : <iframe ref={frame} key={`${url}${turn}`} src={url} title={name} onLoad={() => setBusy(false)} sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" />}
+                <p>What you can try:</p><p><button type="button" className="btn default" onClick={() => openWeb(url)}>Open it in a new tab</button></p></div></div>
+            ) : <>{hint && !OPEN.includes(host(url)) && <div className="ie-info"><img src="/assets/icons/w7/info.png" alt="" width="16" height="16" /><span className="grow">Some sites do not allow themselves to be shown here. If the page stays empty, <button type="button" className="linky" onClick={() => openWeb(url)}>open it in a new tab</button>.</span><button type="button" className="bx" aria-label="Close this message" onClick={() => setHint(false)}>x</button></div>}<iframe ref={frame} key={`${url}${turn}`} src={url} title={name} onLoad={() => setBusy(false)} sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads" /></>}
         </div>
         <div className="statusbar"><div className="grow clip">{busy ? `Waiting for ${host(url)}...` : 'Done'}</div>
           {busy && <div className="progress marquee" style={{ width: 90, height: 11, marginRight: 10 }}><i /></div>}

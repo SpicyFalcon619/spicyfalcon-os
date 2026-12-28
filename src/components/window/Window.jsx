@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState, Component } from 'react';
-import useWindowStore, { TASKBAR } from '../../store/useWindowStore';
+import useWindowStore from '../../store/useWindowStore';
+import useConfigStore, { barRoom } from '../../store/useConfigStore';
 import useDesktopStore from '../../store/useDesktopStore';
 import { iconOf } from '../../data/apps';
 import { message } from '../../lib/launch';
@@ -33,6 +34,7 @@ const Window = ({ win }) => {
   const store = useWindowStore.getState();
   const active = useWindowStore((s) => s.activeWindowId === id);
   const peeked = useWindowStore((s) => s.peekId !== null && s.peekId !== id);
+  const room = useConfigStore(barRoom);
   const [busy, setBusy] = useState(false);
   const [hang, setHang] = useState(false);
   const drag = useRef(null);
@@ -91,7 +93,7 @@ const Window = ({ win }) => {
     }
     store.patchWindow(id, {
       x: Math.min(window.innerWidth - 60, Math.max(70 - width, d.x + dx)),
-      y: Math.min(window.innerHeight - TASKBAR - 24, Math.max(0, d.y + dy)),
+      y: Math.min(window.innerHeight - barRoom() - 24, Math.max(0, d.y + dy)),
     });
     if (resizable) store.setSnapPreview(e.clientY <= 2 ? 'max' : e.clientX <= 2 ? 'left' : e.clientX >= window.innerWidth - 3 ? 'right' : null);
   };
@@ -129,7 +131,7 @@ const Window = ({ win }) => {
   const letGo = () => { size.current = null; setBusy(false); };
 
   const half = 'calc(50% + 0px)';
-  const tall = `calc(100% - ${TASKBAR}px)`;
+  const tall = `calc(100% - ${room}px)`;
   const box = isMaximized ? { left: 0, top: 0, width: '100%', height: tall }
     : snap ? { left: snap === 'left' ? 0 : half, top: 0, width: '50%', height: tall }
       : { left: x, top: y, width, height };

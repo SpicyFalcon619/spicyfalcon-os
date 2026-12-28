@@ -58,7 +58,7 @@ It is also an honest engineering exercise: a window manager, a taskbar, a file e
 1. Open **My Projects** on the desktop, or type a project's name in the Start menu.
 2. Drag a window to the edge, or grab its title bar and shake it.
 3. Open four windows and press <kbd>Ctrl</kbd> + <kbd>`</kbd>.
-4. Open **Internet Explorer**. It never left 2010.
+4. Open **Internet Explorer**. It never left 2010. Read the headlines and sign the guestbook.
 5. Say hello in **Messenger**.
 6. Type a cheat code from a game you know, right on the desktop.
 7. Click the speaker next to the clock and move the slider. Watch the green bar.
@@ -75,11 +75,12 @@ There are **33 hidden things**. *Start > Games > Hidden Things* keeps count and 
 | Part | What works |
 |---|---|
 | **Windows** | Drag, resize from every edge, minimise, maximise, Snap to the sides and the top, Shake to clear the rest, Peek, Flip 3D |
-| **Taskbar** | Pinned programs, live window previews, jump lists, green progress on the buttons, network, battery, clock with calendar, notifications |
+| **Taskbar** | Drag the buttons into your order, pin what you like, hide it, make it small or put names on the buttons. Live window previews, jump lists, green progress on the buttons, network, battery, clock with calendar, notifications |
 | **Start menu** | Search across programs, files and settings, All Programs, Run, shut down, restart, sleep, lock and log off |
 | **Sound** | A volume slider and a Volume Mixer with live level meters: green is what you hear, grey is how loud a program would be with its slider at the top |
 | **Desktop** | Icons you can move, copy, rename and delete, right-click menus, a Recycle Bin, sticky notes, gadgets |
-| **Personalisation** | Themes, wallpapers, glass colours, sound schemes, and screen savers: Bubbles, Mystify, 3D Pipes and one from a film |
+| **Sounds** | A scheme written for this site, or the original Windows ones from the visitor's own PC |
+| **Personalisation** | Themes, wallpapers, glass colours, and screen savers: Bubbles, Mystify, 3D Pipes and one from a film |
 
 ![Flip 3D with four open windows](docs/flip3d.jpg)
 
@@ -175,6 +176,7 @@ flowchart TB
 - **Window manager.** A Zustand store ([`useWindowStore`](src/store/useWindowStore.js)) holds every window's place, size, order and state. [`Window.jsx`](src/components/window/Window.jsx) drags with pointer capture, so a window never drops when the mouse moves fast.
 - **Own Aero stylesheet.** The glass, buttons, menus and controls are plain CSS in [`win7.css`](src/styles/win7.css). Whoever asks their system for less motion gets less motion.
 - **No sound files.** Every sound of the desktop and all six tunes are made in the browser with the Web Audio API ([`sounds.js`](src/lib/sounds.js), [`tunes.js`](src/lib/tunes.js)). System sounds, the player and the games each have a channel with its own fader and meter, and the mixer reads the real signal.
+- **Your own Windows sounds.** Microsoft's recordings are not in this repository. A visitor with a Windows PC can choose the files from `C:\Windows\Media` in *Control Panel > Change system sounds*; each file finds its event by name, or takes the one it is given. The files stay in that browser (IndexedDB) and are never uploaded ([`ownSounds.js`](src/lib/ownSounds.js)).
 - **Games in two halves.** The rules live in plain modules in [`src/games`](src/games) that know nothing about the screen, so they can be tested without a browser. The ones that move run at a steady 60 steps a second on a canvas ([`stage.js`](src/lib/stage.js)) and pause when another window is in front.
 - **Chess in 3D.** The board is drawn with three.js, and the pieces are turned on a lathe from a handful of points, so there are no model files ([`chessScene.js`](src/lib/chessScene.js)). The same 64 squares are real buttons underneath, for the keyboard and for screen readers.
 - **DOOM in DOSBox.** [`Doom.jsx`](src/components/apps/Doom.jsx) starts DOSBox, compiled to WebAssembly by the js-dos project, in a worker. It passes keys and mouse in and takes pictures and sound out, and the sound goes through the same mixer as everything else.
@@ -202,11 +204,11 @@ No keys are needed. The song list for Spicetify (titles, artists, covers and one
 
 ## Tests
 
-267 checks. 25 of them test the rules without a browser: the known opening counts for chess, known FreeCell deals, all six Mahjong layouts, whole days in the cake kitchen, hundreds of rounds of Hearts, a robot at the pinball table, a minute of rush hour in Palm City. The other 242 use the built desktop the way a visitor does, in a real Chrome: starting up, moving and snapping windows, listening to the level meters, working without a mouse, searching, deleting and restoring files, playing the games (DOOM too), finding hidden things, and opening the page on a phone.
+304 checks. 25 of them test the rules without a browser: the known opening counts for chess, known FreeCell deals, all six Mahjong layouts, whole days in the cake kitchen, hundreds of rounds of Hearts, a robot at the pinball table, a minute of rush hour in Palm City. The other 279 use the built desktop the way a visitor does, in a real Chrome: starting up, moving and snapping windows, rearranging the taskbar, following every kind of link, listening to the level meters, working without a mouse, searching, deleting and restoring files, playing the games (DOOM too), finding hidden things, and opening the page on a phone.
 
 ```bash
 npm run build
-npm test                  # everything, about a minute
+npm test                  # everything, a few minutes
 npm test -- start,games   # only these parts
 SLOW=4 npm test           # on a computer four times slower
 ```
@@ -240,7 +242,7 @@ tests/           the rules, and the desktop used by a robot
 
 ## Privacy
 
-Where you left your windows, icons and settings is remembered in your own browser only. There are no accounts and no form that sends anything anywhere.
+Where you left your icons and settings, what you wrote in the guestbook and any sound files you chose are remembered in your own browser only. There are no accounts and no form that sends anything anywhere.
 
 ---
 

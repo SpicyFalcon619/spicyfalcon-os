@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useDesktopStore from '../../store/useDesktopStore';
-import useConfigStore, { DEFAULT_WALLPAPER } from '../../store/useConfigStore';
-import useWindowStore, { TASKBAR } from '../../store/useWindowStore';
+import useConfigStore, { DEFAULT_WALLPAPER, barRoom } from '../../store/useConfigStore';
+import useWindowStore from '../../store/useWindowStore';
 import { useDesktopItems } from '../../lib/desktopItems';
 import { launch, message, openItem } from '../../lib/launch';
 import { play } from '../../lib/sounds';
@@ -10,6 +10,7 @@ import { useKeys, used, wholeKeyboard } from '../../lib/keys';
 import { copyFiles, pasteFiles } from '../../lib/files';
 import { isMove, makeFinder, neighbour } from '../../lib/spatial';
 import { typingIn } from '../../lib/typing';
+import { canPin } from '../../data/apps';
 import DesktopIcon from './DesktopIcon';
 import Taskbar from './Taskbar';
 import StartMenu from './StartMenu';
@@ -28,7 +29,8 @@ const findIcon = makeFinder();
 const Shell = ({ children }) => {
   const { spots, iconSize, showIcons, start, menu, selected, switcher, projector, osk } = useDesktopStore();
   const desk = useDesktopStore.getState();
-  const { wallpaper, glass, glassStrength, transparency } = useConfigStore();
+  const { wallpaper, glass, glassStrength, transparency, barSmall, barHides } = useConfigStore();
+  const bar = useConfigStore(barRoom);
   const snapPreview = useWindowStore((s) => s.snapPreview);
   const flip3d = useWindowStore((s) => s.flip3d);
   const { desktop } = useDesktopItems();
@@ -43,15 +45,15 @@ const Shell = ({ children }) => {
 
   // New icons fill the columns from the top left, like "Auto arrange"
   const placed = useMemo(() => {
-    const rows = Math.max(1, Math.floor((high - TASKBAR - 4) / CELL.h));
+    const rows = Math.max(1, Math.floor((high - bar - 4) / CELL.h));
     let n = 0;
     return desktop.map((item) => {
       const s = spots[item.id];
-      if (s) return { item, x: Math.min(s.x, window.innerWidth - 78), y: Math.min(s.y, high - TASKBAR - 90) };
+      if (s) return { item, x: Math.min(s.x, window.innerWidth - 78), y: Math.min(s.y, high - bar - 90) };
       const i = n++;
       return { item, x: 2 + Math.floor(i / rows) * CELL.w, y: 4 + (i % rows) * CELL.h };
     });
-  }, [desktop, spots, high]);
+  }, [desktop, spots, high, bar]);
 
   const remove = useCallback(async (ids) => {
     const list = ids.filter((i) => i !== 'recycle-bin');
@@ -130,9 +132,11 @@ const Shell = ({ children }) => {
   const iconMenu = (e, item) => {
     const ids = selected.includes(item.id) && selected.length > 1 ? selected : [item.id];
     const bin = item.id === 'recycle-bin';
+    const { pins, pin } = useConfigStore.getState();
     const { trash, binned } = useDesktopStore.getState();
     desk.openMenu({ x: e.clientX, y: e.clientY, items: [
       { label: 'Open', bold: true, action: () => openItem(item) }, '-',
+      item.app && canPin(item.app) && !pins.includes(item.app) && { label: 'Pin to Taskbar', action: () => pin(item.app) },
       bin && { label: 'Empty Recycle Bin', off: !trash.length && !binned.length, action: () => import('../../lib/eggs').then((m) => m.emptyBin()) },
       !bin && { label: 'Run as administrator', icon: '/assets/icons/w7/shield.png', off: !item.app, action: () => import('../../lib/eggs').then((m) => m.asAdmin(item)) }, '-',
       !bin && { label: 'Copy', short: 'Ctrl+C', action: () => copyFiles(desktop.filter((i) => ids.includes(i.id))) }, !bin && '-',
@@ -143,10 +147,10 @@ const Shell = ({ children }) => {
   };
 
   const paint = wallpaper.startsWith('#') ? { backgroundColor: wallpaper, backgroundImage: 'none' } : { backgroundImage: `url("${wallpaper || DEFAULT_WALLPAPER}")` };
-  const ghost = { max: { inset: `8px 8px ${TASKBAR + 8}px 8px` }, left: { inset: `8px 50% ${TASKBAR + 8}px 8px` }, right: { inset: `8px 8px ${TASKBAR + 8}px 50%` } }[snapPreview];
+  const ghost = { max: { inset: `8px 8px ${bar + 8}px 8px` }, left: { inset: `8px 50% ${bar + 8}px 8px` }, right: { inset: `8px 8px ${bar + 8}px 50%` } }[snapPreview];
   return (
     <main
-      id="desktop-bg" ref={root} className={`desk${transparency ? '' : ' no-glass'}`} style={{ ...paint, '--glass': glass, '--glass-a': (0.18 + glassStrength * 0.0068).toFixed(3) }}
+      id="desktop-bg" ref={root} className={`desk${transparency ? '' : ' no-glass'}${barSmall ? ' bar-small' : ''}${barHides ? ' bar-hides' : ''}`} style={{ ...paint, '--glass': glass, '--glass-a': (0.18 + glassStrength * 0.0068).toFixed(3) }}
       onPointerDown={down} onPointerMove={move} onPointerUp={() => setLasso(null)} onPointerCancel={() => setLasso(null)} onContextMenu={deskMenu}
     >
       <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>SpicyFalcon OS: the desktop portfolio of Ahmad Maruf Hossain</h1>

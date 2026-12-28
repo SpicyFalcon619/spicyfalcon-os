@@ -19,7 +19,7 @@ const APP = {
   'control-panel': page(settings, 'ControlPanel'), personalize: page(settings, 'Personalize'), sounds: page(settings, 'Sounds'), mixer: page(settings, 'Mixer'),
   system: page(settings, 'System'), winver: page(settings, 'Winver'), update: page(settings, 'Update'),
   achievements: page(() => import('./Achievements')), gta: page(small, 'Gta'), 'plant-doctor': page(small, 'PlantDoctor'), defrag: page(small, 'Defrag'),
-  keys: page(() => import('./Keys')), mobility: page(tools, 'Mobility'), shutdown: page(tools, 'ShutDown'), copying: page(tools, 'Copying'),
+  keys: page(() => import('./Keys')), mobility: page(tools, 'Mobility'), taskbar: page(settings, 'TaskbarProperties'), shutdown: page(tools, 'ShutDown'), copying: page(tools, 'Copying'),
   dialog: page(() => import('./Dialog')),
 };
 

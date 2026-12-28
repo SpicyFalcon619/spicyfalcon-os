@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
 import useConfigStore from '../../store/useConfigStore';
 import { portfolioData } from '../../data/portfolioData';
-import { launch, openItem } from '../../lib/launch';
+import { launch, openItem, writeMail } from '../../lib/launch';
 import { runEgg } from '../../lib/eggs';
 import { find } from '../../store/useEggStore';
 import { play } from '../../lib/sounds';
@@ -18,7 +18,7 @@ const FALCON = [
   [/phyto|plant|leaf/, () => project('phytocast')], [/wastopia|blockchain/, () => project('wastopia')], [/drawer|notes|university|uiu/, () => project('drawer-378')], [/mandela|horror/, () => project('mandela-catalogue')], [/youtube|deepnote/, () => project('yt-deepnote')], [/java|guide|learn/, () => project('field-guides')],
   [/project|built|build|work|portfolio/, () => ({ text: 'the ones I would show first: Shetu, Nestly and Otium. ask me about any of them, or open the folder.', link: ['My Projects', () => launch('explorer', { path: 'projects' })] })],
   [/resume|cv|hire|job|intern/, () => ({ text: 'ooh, a serious person. here, one page, no Comic Sans.', link: ['Resume.pdf', () => launch('pdf')] })],
-  [/mail|contact|reach|talk/, () => ({ text: `the real me reads mail: ${personal.email}`, link: ['Write an e-mail', () => window.open(`mailto:${personal.email}`)] })],
+  [/mail|contact|reach|talk/, () => ({ text: `the real me reads mail: ${personal.email}`, link: ['Write an e-mail', writeMail] })],
   [/who|about|you\b.*(do|study)/, () => ({ text: 'CSE undergrad at UIU, into machine learning, AI and data science. off the keyboard: games, Rubik\'s cubes and an Arch setup that is never finished.', link: ['About Me', () => launch('portfolio')] })],
   [/arch|linux|hypr/, () => 'I use Arch, by the way. open the Command Prompt and type neofetch'], [/cube|rubik/, () => ({ text: 'there is one in Games. scramble it, I dare you', link: ['Cube', () => launch('cube')] })],
   [/gta|vice/, () => ({ text: 'vice city is on the desktop. two discs, one radio, no homework done that year. I also made my own little city', link: ['Palm City', () => launch('palm')] })],

@@ -1,13 +1,14 @@
 // Control Panel, Personalization, Sound, Volume Mixer, System, About Windows and Windows Update
 import { Fader, MuteKey } from '../shared/Fader';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import useConfigStore, { GLASS_COLOURS } from '../../store/useConfigStore';
 import useWindowStore from '../../store/useWindowStore';
 import { WALLPAPERS } from '../../data/files';
 import { portfolioData } from '../../data/portfolioData';
-import { launch, message } from '../../lib/launch';
+import { launch, message, openWeb } from '../../lib/launch';
 import { SOUND_EVENTS, play } from '../../lib/sounds';
-import { shutDown } from '../../lib/power';
+import { MAY_BE_SILENT, forget, loadOwn, ownNames, setFile, setFolder, watchOwn } from '../../lib/ownSounds';
+import { POWER, shutDown } from '../../lib/power';
 import { SAVERS } from '../../lib/savers';
 import useFx from '../../store/useFx';
 import { Flag } from '../shared/Power';
@@ -30,7 +31,7 @@ const Top = ({ trail }) => (
 export const ControlPanel = () => {
   const groups = [
     ['System and Security', `${W}shield.png`, [['Review your computer’s status', () => launch('system')], ['Find hidden things', () => launch('achievements')], ['Check for updates', () => launch('update')]]],
-    ['Appearance and Personalization', `${W}personalize.png`, [['Change the theme', () => launch('personalize')], ['Change desktop background', () => launch('personalize', { tab: 'wall' })], ['Add gadgets to the desktop', () => launch('gadgets')]]],
+    ['Appearance and Personalization', `${W}personalize.png`, [['Change the theme', () => launch('personalize')], ['Change desktop background', () => launch('personalize', { tab: 'wall' })], ['Add gadgets to the desktop', () => launch('gadgets')], ['Customize the taskbar', () => launch('taskbar')]]],
     ['Network and Internet', '/assets/icons/network.png', [['Connect to the Internet', () => launch('ie')], ['View network computers and devices', () => launch('explorer', { path: 'network' })]]],
     ['User Accounts', `${W}user.png`, [['Who is SpicyFalcon?', () => launch('portfolio')], ['Read the resume', () => launch('pdf')]]],
     ['Hardware and Sound', '/assets/icons/device-manager.png', [['View devices', () => launch('device-manager')], ['Adjust system volume', () => launch('mixer')], ['Change system sounds', () => launch('sounds')]]],
@@ -54,14 +55,14 @@ export const ControlPanel = () => {
 };
 
 export const Personalize = ({ windowData }) => {
-  const { wallpaper, glass, glassStrength, transparency, saver, set } = useConfigStore();
+  const { wallpaper, glass, glassStrength, transparency, saver, systemSounds, soundSource, set } = useConfigStore();
   const [tab, setTab] = useState(windowData.appData?.tab || 'themes');
   const now = WALLPAPERS.find(([, f]) => wallpaper.includes(f));
   const themes = [
     ...WALLPAPERS.map(([name, f], i) => ({ name: i ? name : 'Windows 7', wall: `/assets/wallpapers/${f}.jpg`, thumb: f, colour: ['116 184 252', '255 156 0', '110 59 161', '152 132 75', '0 70 173', '20 166 0'][i], strength: i ? 48 : 55 })),
     { name: 'Classic teal', wall: '#008080', colour: '85 85 85', strength: 70 }, { name: 'Just black', wall: '#101010', colour: '85 85 85', strength: 80 },
   ];
-  const strip = [['wall', 'Desktop Background', now?.[0] || 'Solid colour', `${W}pictures.png`], ['colour', 'Window Color', GLASS_COLOURS.find(([, c]) => c === glass)?.[0] || 'Custom', `${W}personalize.png`], ['sound', 'Sounds', 'Windows Default', `${W}sounds.png`], ['saver', 'Screen Saver', saver === 'none' ? 'None' : SAVERS[saver]?.[0] || 'The Matrix', `${W}desktop.png`]];
+  const strip = [['wall', 'Desktop Background', now?.[0] || 'Solid colour', `${W}pictures.png`], ['colour', 'Window Color', GLASS_COLOURS.find(([, c]) => c === glass)?.[0] || 'Custom', `${W}personalize.png`], ['sound', 'Sounds', !systemSounds ? 'No Sounds' : soundSource === 'own' ? 'From this PC' : 'Default', `${W}sounds.png`], ['saver', 'Screen Saver', saver === 'none' ? 'None' : SAVERS[saver]?.[0] || 'The Matrix', `${W}desktop.png`]];
   return (
     <>
       <Top trail={['Personalization']} />
@@ -69,7 +70,7 @@ export const Personalize = ({ windowData }) => {
         <div className="cp-side">
           <Link to={() => setTab('themes')}>Control Panel Home</Link>
           <Link to={() => launch('gadgets')}>Change desktop gadgets</Link><Link to={() => launch('sounds')}>Change sound effects</Link>
-          <div style={{ marginTop: 'auto' }}>See also</div><Link to={() => launch('system')}>System</Link><Link to={() => launch('control-panel')}>All settings</Link>
+          <div style={{ marginTop: 'auto' }}>See also</div><Link to={() => launch('taskbar')}>Taskbar and Start Menu</Link><Link to={() => launch('system')}>System</Link><Link to={() => launch('control-panel')}>All settings</Link>
         </div>
         <div className="col grow">
           <div className="cp-main">
@@ -122,22 +123,94 @@ export const Personalize = ({ windowData }) => {
   );
 };
 
+const MEDIA = 'C:\\Windows\\Media';
 export const Sounds = ({ windowData }) => {
-  const { systemSounds, set } = useConfigStore();
+  const { systemSounds, soundSource, set } = useConfigStore();
+  const own = useSyncExternalStore(watchOwn, ownNames);
   const [on, setOn] = useState('startup');
+  const [said, setSaid] = useState('');
+  const mine = soundSource === 'own';
+  const many = useRef(null);
+  const one = useRef(null);
+  useEffect(() => { loadOwn(); }, []);
+  const scheme = (v) => { if (v !== 'off') set({ systemSounds: true, soundSource: v }); else set({ systemSounds: false }); };
+  const folder = async (e) => {
+    const n = await setFolder(e.target.files);
+    e.target.value = '';
+    setSaid(n ? `${n} sounds are in place.` : 'None of those files has a name that Windows uses.');
+    if (n) play('ding');
+  };
+  const file = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (await setFile(on, f)) { set({ systemSounds: true, soundSource: 'own' }); setSaid(''); play(on); } else message({ title: 'Sound', icon: 'error', text: `${f.name} is not a sound this browser can play, or it is larger than 12 MB.` });
+  };
+  const copy = () => navigator.clipboard?.writeText(MEDIA).then(() => setSaid('Copied.')).catch(() => setSaid('Select the path and press Ctrl + C.'));
   return (
     <div className="sheet">
       <div className="tabs"><button type="button" className="on">Sounds</button></div>
-      <div className="tab-page col" style={{ gap: 10 }}>
-        <p style={{ lineHeight: 1.45 }}>A sound theme is a set of sounds applied to events in Windows. These were made in the browser for this PC, note by note.</p>
-        <label className="row" style={{ gap: 8 }}>Sound Scheme:<select className="field grow" value={systemSounds ? 'on' : 'off'} onChange={(e) => set({ systemSounds: e.target.value === 'on' })}><option value="on">SpicyFalcon Default</option><option value="off">No Sounds</option></select></label>
+      <div className="tab-page col" style={{ gap: 9 }}>
+        <p style={{ lineHeight: 1.45 }}>A sound theme is a set of sounds applied to events in Windows and programs.</p>
+        <label className="row" style={{ gap: 8 }}>Sound Scheme:<select className="field grow" value={systemSounds ? soundSource : 'off'} onChange={(e) => scheme(e.target.value)}><option value="made">SpicyFalcon Default</option><option value="own">Original sounds, from this PC</option><option value="off">No Sounds</option></select></label>
+        {systemSounds && mine && (
+          <div className="own-sounds">
+            <p>This site may not hand out Microsoft&apos;s recordings, but a PC with Windows has its own. Choose the files here. They stay in this browser.</p>
+            <p>1. Copy the folder: <span className="text">{MEDIA}</span> <button type="button" className="linky" onClick={copy}>Copy</button></p>
+            <p>2. <button type="button" className="btn" onClick={() => many.current.click()}>Choose sound files...</button> Paste the path, press Enter, select everything with Ctrl + A, then Open.</p>
+            <input ref={many} type="file" accept="audio/*,.wav" multiple hidden aria-label="Sound files" onChange={folder} />
+            <div role="status">{said}</div>
+          </div>
+        )}
         <div>Program Events:</div>
-        <div className="grow" style={{ border: '1px solid #abadb3', overflow: 'auto', padding: 2 }}>
-          {SOUND_EVENTS.map(([id, name]) => <button key={id} type="button" className={`tnode${on === id ? ' on' : ''}`} onClick={() => setOn(id)} onDoubleClick={() => play(id)}><img src={`${W}sounds.png`} alt="" />{name}</button>)}
+        <div className="grow" style={{ border: '1px solid #abadb3', overflow: 'auto', padding: 2, minHeight: 110 }}>
+          {SOUND_EVENTS.map(([id, name]) => <button key={id} type="button" className={`tnode${on === id ? ' on' : ''}`} onClick={() => setOn(id)} onDoubleClick={() => play(id)}><img src={`${W}sounds.png`} alt="" style={{ visibility: mine && !own[id] && MAY_BE_SILENT.has(id) ? 'hidden' : undefined }} />{name}</button>)}
         </div>
-        <div><button type="button" className="btn" disabled={!systemSounds} onClick={() => play(on)}>Test</button></div>
+        <div>Sounds:</div>
+        <div className="row" style={{ gap: 6 }}>
+          <div className="field grow clip" style={{ lineHeight: '19px' }}>{mine ? own[on] || (MAY_BE_SILENT.has(on) ? '(None)' : 'Made for this site') : 'Made for this site'}</div>
+          <button type="button" className="btn" disabled={!systemSounds} onClick={() => play(on)}>Test</button>
+          <button type="button" className="btn" onClick={() => one.current.click()}>Browse...</button>
+          <input ref={one} type="file" accept="audio/*,.wav" hidden aria-label="Sound for this event" onChange={file} />
+        </div>
+        {mine && Object.keys(own).length > 0 && <div><button type="button" className="linky" onClick={() => { forget(); setSaid(''); }}>Remove my files from this browser</button></div>}
       </div>
-      <div className="sheet-foot"><button type="button" className="btn default" onClick={() => close(windowData)}>OK</button><button type="button" className="btn" onClick={() => close(windowData)}>Cancel</button></div>
+      <div className="sheet-foot"><button type="button" className="btn default" onClick={() => close(windowData)}>OK</button></div>
+    </div>
+  );
+};
+
+/* ---------- Taskbar and Start Menu Properties ---------- */
+export const TaskbarProperties = ({ windowData }) => {
+  const { barHides, barSmall, barLabels, peek, powerButton, set } = useConfigStore();
+  const saved = { barHides, barSmall, barLabels, peek, powerButton };
+  const [draft, setDraft] = useState(saved);
+  const [tab, setTab] = useState('Taskbar');
+  const change = (patch) => setDraft((d) => ({ ...d, ...patch }));
+  const same = Object.keys(saved).every((k) => saved[k] === draft[k]);
+  const box = (key, label) => <label className="check"><input type="checkbox" checked={draft[key]} onChange={(e) => change({ [key]: e.target.checked })} />{label}</label>;
+  return (
+    <div className="sheet">
+      <div className="tabs">{['Taskbar', 'Start Menu'].map((t) => <button key={t} type="button" className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="tab-page col" style={{ gap: 14 }}>
+        {tab === 'Taskbar' ? (
+          <>
+            <fieldset className="group-box col" style={{ gap: 9 }}><legend>Taskbar appearance</legend>
+              {box('barHides', 'Auto-hide the taskbar')}{box('barSmall', 'Use small icons')}
+              <label className="row" style={{ gap: 8 }}>Taskbar buttons:<select className="field grow" value={draft.barLabels} onChange={(e) => change({ barLabels: e.target.value })}><option value="never">Always combine, hide labels</option><option value="room">Combine when taskbar is full</option><option value="always">Never combine</option></select></label>
+            </fieldset>
+            <fieldset className="group-box"><legend>Notification area</legend><div className="row" style={{ gap: 10 }}><span className="grow">Set the volume of each program.</span><button type="button" className="btn" onClick={() => launch('mixer')}>Mixer...</button></div></fieldset>
+            <fieldset className="group-box"><legend>Preview desktop with Aero Peek</legend><p style={{ marginBottom: 8, lineHeight: 1.4 }}>See the desktop for a moment when you rest the mouse on the Show desktop button at the end of the taskbar.</p>{box('peek', 'Use Aero Peek to preview the desktop')}</fieldset>
+            <p style={{ color: '#555', lineHeight: 1.45 }}>Drag a button to move it. Right-click a program to pin it here or take it away.</p>
+          </>
+        ) : (
+          <>
+            <p style={{ lineHeight: 1.45 }}>Choose what happens when you press the button at the bottom of the Start menu.</p>
+            <label className="row" style={{ gap: 8 }}>Power button action:<select className="field grow" value={draft.powerButton} onChange={(e) => change({ powerButton: e.target.value })}>{Object.entries(POWER).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}</select></label>
+          </>
+        )}
+      </div>
+      <div className="sheet-foot"><button type="button" className="btn default" onClick={() => { set(draft); close(windowData); }}>OK</button><button type="button" className="btn" onClick={() => close(windowData)}>Cancel</button><button type="button" className="btn" disabled={same} onClick={() => set(draft)}>Apply</button></div>
     </div>
   );
 };
@@ -211,10 +284,10 @@ export const Winver = ({ windowData }) => (
     <div className="row" style={{ justifyContent: 'center', gap: 12, height: 84, background: 'linear-gradient(#fff,#e8f1fb)', borderBottom: '1px solid #cbd6e3', fontSize: 29, fontWeight: 300, color: '#333' }}><Flag size={48} /><span>SpicyFalcon OS<sup style={{ fontSize: 12 }}> 7</sup></span></div>
     <div className="grow" style={{ padding: '16px 20px 0 56px', lineHeight: 1.55, overflow: 'auto' }}>
       <p>SpicyFalcon OS</p><p>Version 6.1 (Build 7601: Service Pack 1)</p><p>Made by {portfolioData.personal.name}. A tribute to Windows 7 and to the years around it.</p>
-      <p style={{ marginTop: 12 }}>Windows and its look belong to Microsoft Corporation. The code of this desktop, its sounds and its small programs were written for this site with React.</p>
+      <p style={{ marginTop: 12 }}>Windows and its look belong to Microsoft Corporation. The code of this desktop, its own sounds and its small programs were written for this site with React.</p>
       <p style={{ marginTop: 12 }}>This product is licensed to:<br /><span style={{ paddingLeft: 16 }}>everyone who still remembers the startup sound</span></p>
     </div>
-    <div className="sheet-foot" style={{ padding: 12 }}><button type="button" className="btn" onClick={() => window.open('https://github.com/SpicyFalcon619/spicyfalcon-os', '_blank', 'noopener')}>Source code</button><button type="button" className="btn default" onClick={() => close(windowData)}>OK</button></div>
+    <div className="sheet-foot" style={{ padding: 12 }}><button type="button" className="btn" onClick={() => openWeb('https://github.com/SpicyFalcon619/spicyfalcon-os')}>Source code</button><button type="button" className="btn default" onClick={() => close(windowData)}>OK</button></div>
   </div>
 );
 

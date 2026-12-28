@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
 import { portfolioData } from '../../data/portfolioData';
+import { openWeb } from '../../lib/launch';
 import { play } from '../../lib/sounds';
 
 /** A project, shown the way Windows shows a file: its Properties. */
 const Project = ({ windowData }) => {
   const p = portfolioData.projects.find((x) => x.id === windowData.appData.id);
   const [tab, setTab] = useState('General');
-  const open = (url) => { play('click'); window.open(url, '_blank', 'noopener,noreferrer'); };
+  const open = (url) => { play('click'); openWeb(url); };
   const code = p.repoLink || (/github\.com/.test(p.link) ? p.link : null);
   const live = /github\.com/.test(p.link) ? null : p.link;
   return (

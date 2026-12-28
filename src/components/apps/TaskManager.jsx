@@ -3,7 +3,7 @@ import useWindowStore from '../../store/useWindowStore';
 import { iconOf } from '../../data/apps';
 import { portfolioData } from '../../data/portfolioData';
 import { MenuBar } from '../shared/Menu';
-import { launch, message } from '../../lib/launch';
+import { launch, message, openWeb } from '../../lib/launch';
 
 const USER = 'SpicyFalcon619';
 const EXE = { ie: 'iexplore', cmd: 'cmd', 'media-player': 'wmplayer', calculator: 'calc', paint: 'mspaint', messenger: 'msnmsgr', 'task-manager': 'taskmgr', minesweeper: 'minesweeper', gta: 'gta-vc', dialog: 'csrss' };
@@ -66,9 +66,9 @@ const TaskManager = () => {
               <fieldset className="group-box"><legend>Memory</legend><Dial v={nowRam} text={`${(nowRam * 0.16).toFixed(2)} GB`} /></fieldset><fieldset className="group-box"><legend>Physical Memory Usage History</legend><Graph data={ram} /></fieldset></div>
             <div className="row" style={{ gap: 9, marginTop: 9, alignItems: 'stretch' }}><fieldset className="group-box grow"><legend>Physical Memory (MB)</legend>{[['Total', 16234], ['Available', Math.round(162.34 * (100 - nowRam))], ['Used by glass', 'worth it']].map(([a, b]) => <div key={a} className="row" style={{ justifyContent: 'space-between' }}><span>{a}</span><span>{b}</span></div>)}</fieldset><fieldset className="group-box grow"><legend>System</legend>{[['Windows open', apps.length], ['Up Time', `0:${String(Math.floor(performance.now() / 60000)).padStart(2, '0')}:${String(Math.floor(performance.now() / 1000) % 60).padStart(2, '0')}`], ['Year', 'about 2010']].map(([a, b]) => <div key={a} className="row" style={{ justifyContent: 'space-between' }}><span>{a}</span><span>{b}</span></div>)}</fieldset></div></>}
           {tab === 'GitHub' && (hub ? <>
-            <div className="row" style={{ gap: 11 }}><img src={hub.profile.avatar_url} alt="" width="48" height="48" style={{ border: '1px solid #999' }} /><div className="grow"><b>{hub.profile.name || USER}</b><br />{hub.profile.public_repos} public repositories{hub.days?.total ? `, ${Object.values(hub.days.total)[0]} contributions in the last year` : ''}</div><button type="button" className="btn" onClick={() => window.open(portfolioData.personal.github, '_blank', 'noopener,noreferrer')}>Open profile</button></div>
+            <div className="row" style={{ gap: 11 }}><img src={hub.profile.avatar_url} alt="" width="48" height="48" style={{ border: '1px solid #999' }} /><div className="grow"><b>{hub.profile.name || USER}</b><br />{hub.profile.public_repos} public repositories{hub.days?.total ? `, ${Object.values(hub.days.total)[0]} contributions in the last year` : ''}</div><button type="button" className="btn" onClick={() => openWeb(portfolioData.personal.github)}>Open profile</button></div>
             {weeks.length > 0 && <div className="tm-year">{weeks.map((w, i) => <div key={i}>{w.map((d) => <i key={d.date} title={`${d.date}: ${d.count}`} style={{ background: ['#141d14', '#0b5a0b', '#0a8a0a', '#0cc20c', '#5cff5c'][d.level] }} />)}</div>)}</div>}
-            <div className="tm-list grow"><div className="tm-row head"><span>Repository</span><span>Language</span></div>{hub.repos.map((r) => <button key={r.id} type="button" className="tm-row" title={r.description || ''} onDoubleClick={() => window.open(r.html_url, '_blank', 'noopener,noreferrer')}><span>{r.name}</span><span>{r.language || ''}</span></button>)}</div></>
+            <div className="tm-list grow"><div className="tm-row head"><span>Repository</span><span>Language</span></div>{hub.repos.map((r) => <button key={r.id} type="button" className="tm-row" title={r.description || ''} onDoubleClick={() => openWeb(r.html_url)}><span>{r.name}</span><span>{r.language || ''}</span></button>)}</div></>
             : <div className="empty">{fail ? 'GitHub did not answer. It allows only a few questions per hour from one address.' : 'Asking GitHub...'}</div>)}
         </div>
       </div>

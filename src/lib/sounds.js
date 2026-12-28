@@ -1,6 +1,8 @@
 // Every sound here is made in the browser with WebAudio. None of them is a recording,
 // and none is Microsoft's: they are written to feel like 2009 without copying anything.
+// A visitor can put their own files in their place: see ownSounds.js.
 import useConfigStore from '../store/useConfigStore';
+import { MAY_BE_SILENT, loadOwn, ownBuffer } from './ownSounds';
 
 let ctx = null;
 let master = null;
@@ -86,6 +88,7 @@ let unlocked = false;
 const waiting = [];
 export const whenAudible = (fn) => { if (unlocked) fn(); else waiting.push(fn); };
 if (typeof window !== 'undefined') {
+  if (useConfigStore.getState().soundSource === 'own') loadOwn();
   const unlock = () => {
     if (unlocked) return;
     const c = audio();
@@ -209,17 +212,28 @@ const SOUNDS = {
 };
 
 export const SOUND_EVENTS = [
-  ['startup', 'Windows Logon'], ['logoff', 'Windows Logoff'], ['shutdown', 'Exit Windows'],
+  ['startup', 'Windows Startup'], ['logon', 'Windows Logon'], ['logoff', 'Windows Logoff'], ['shutdown', 'Exit Windows'],
   ['ding', 'Default Beep'], ['error', 'Critical Stop'], ['question', 'Question'],
   ['balloon', 'System Notification'], ['uac', 'User Account Control'], ['recycle', 'Empty Recycle Bin'],
   ['connect', 'Device Connect'], ['disconnect', 'Device Disconnect'],
   ['minimize', 'Minimize'], ['restore', 'Restore Up'], ['click', 'Start Navigation'],
 ];
-const SYSTEM = new Set([...SOUND_EVENTS.map(([id]) => id), 'logon', 'sticky', 'achievement']);
+const SYSTEM = new Set([...SOUND_EVENTS.map(([id]) => id), 'sticky', 'achievement']);
 
 export const play = (name) => {
   const { systemSounds, muted } = useConfigStore.getState();
   if (muted || (!systemSounds && SYSTEM.has(name)) || !unlocked) return;
+  if (SYSTEM.has(name) && useConfigStore.getState().soundSource === 'own') {
+    const buffer = ownBuffer(name);
+    if (buffer) {
+      const source = audio().createBufferSource();
+      source.buffer = buffer;
+      source.connect(channels.system.input);
+      source.start();
+      return;
+    }
+    if (MAY_BE_SILENT.has(name)) return;
+  }
   speaking = SYSTEM.has(name) ? 'system' : 'games';
   SOUNDS[name]?.();
   speaking = 'system';

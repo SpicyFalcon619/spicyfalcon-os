@@ -10,3 +10,13 @@ export const shutDown = (text, next) => {
   setTimeout(() => useWindowStore.getState().closeAll(), 300);
   setTimeout(() => desk.setPower(next), 2600);
 };
+
+const to = (power) => () => useDesktopStore.getState().setPower(power);
+/** Every way to leave, as the Start menu names them */
+export const POWER = {
+  off: ['Shut down', () => shutDown('Shutting down...', 'off')],
+  restart: ['Restart', () => shutDown('Shutting down...', 'boot')],
+  logoff: ['Log off', () => shutDown('Logging off...', 'logon')],
+  lock: ['Lock', to('locked')],
+  sleep: ['Sleep', to('sleep')],
+};

@@ -42,7 +42,7 @@ export const APPS = {
   'task-manager': { title: 'Windows Task Manager', icon: `${I}task-manager.png`, size: [500, 540], hue: '110 230 130', menu: 'Accessories' },
   'control-panel': { title: 'Control Panel', icon: `${I}control-panel.png`, size: [860, 560], hue: '110 190 255' },
   personalize: { title: 'Personalization', icon: `${W}personalize.png`, size: [860, 580], glass: true, hue: '150 200 255' },
-  sounds: { title: 'Sound', icon: `${W}sounds.png`, size: [400, 470], resizable: false, hue: '190 210 230' },
+  sounds: { title: 'Sound', icon: `${W}sounds.png`, size: [420, 620], resizable: false, hue: '190 210 230' },
   mixer: { title: 'Volume Mixer', icon: `${W}sounds.png`, size: [500, 340], resizable: false, hue: '190 210 230' },
   system: { title: 'System', icon: `${I}computer.png`, size: [860, 580], glass: true, hue: '120 170 255' },
   'device-manager': { title: 'Device Manager', icon: `${I}device-manager.png`, size: [620, 480], hue: '190 200 215' },
@@ -55,6 +55,7 @@ export const APPS = {
   charmap: { title: 'Character Map', icon: `${W}charmap.png`, size: [500, 420], hue: '190 210 230', menu: 'Accessories' },
   saver: { title: 'Screen Saver Settings', icon: `${W}personalize.png`, size: [450, 390], resizable: false, hue: '150 200 255' },
   keys: { title: 'Keyboard Shortcuts', icon: `${W}help.png`, size: [760, 560], hue: '120 190 255', menu: 'Accessories' },
+  taskbar: { title: 'Taskbar and Start Menu Properties', icon: `${W}config.png`, size: [420, 500], resizable: false, hue: '190 210 230' },
   mobility: { title: 'Windows Mobility Center', icon: `${I}battery-windows.png`, size: [620, 372], resizable: false, hue: '120 190 255', menu: 'Accessories' },
   shutdown: { title: 'Shut Down Windows', icon: `${W}flag.png`, size: [420, 236], resizable: false, centre: true, hue: '190 210 230' },
   copying: { title: 'Copying', icon: `${W}folder-open.png`, size: [470, 214], resizable: false, centre: true, hue: '120 220 130' },
@@ -62,5 +63,7 @@ export const APPS = {
 };
 
 export const PINNED_TASKBAR = ['ie', 'explorer', 'media-player'];
+// These need something to show, so they cannot start from the taskbar on their own
+export const canPin = (app) => !!APPS[app] && !['project', 'copying', 'dialog', 'shutdown'].includes(app);
 export const PINNED_START = ['portfolio', 'pdf', 'ie', 'messenger', 'media-player', 'minesweeper', 'paint', 'calculator', 'sticky', 'cmd'];
 export const iconOf = (win) => win.icon || APPS[win.app]?.icon || `${W}exe.png`;

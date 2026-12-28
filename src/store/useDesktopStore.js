@@ -72,7 +72,7 @@ const useDesktopStore = create(persist((set, get) => ({
   emptyBin: () => set((s) => ({ trash: [], binned: s.binned.filter((b) => DESKTOP_ITEMS.some((d) => d.id === b)), extra: s.extra.filter((e) => !s.binned.includes(e.id)) })),
   refillBin: () => set({ trash: TRASH.map((t) => t.id) }),
 
-  openMenu: (menu) => set({ menu, start: false, flyout: null }),
+  openMenu: (menu) => set((s) => ({ menu, start: !!menu.over && s.start, flyout: null })), // `over`: on top of the Start menu, which stays
   closeMenu: () => set((s) => (s.menu ? { menu: null } : s)),
   toggleStart: () => set((s) => ({ start: !s.start, flyout: null, menu: null })),
   closeStart: () => set((s) => (s.start ? { start: false } : s)),

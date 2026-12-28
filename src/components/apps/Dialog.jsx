@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import useWindowStore from '../../store/useWindowStore';
 
 const Dialog = ({ windowData }) => {
-  const { icon, main, text, buttons = ['OK'], resolve } = windowData.appData;
+  const { icon, main, text, link, buttons = ['OK'], resolve } = windowData.appData;
   const answer = (b) => { useWindowStore.getState().closeWindow(windowData.id); resolve?.(b); };
   // Y for Yes, N for No, arrows to walk between the buttons
   useEffect(() => {
@@ -23,6 +23,7 @@ const Dialog = ({ windowData }) => {
         {icon && <img src={`/assets/icons/w7/${icon}.png`} alt="" width="34" height="34" />}
         <div className="text" style={{ whiteSpace: 'pre-line', lineHeight: 1.42, overflowWrap: 'anywhere' }}>
           {main && <div style={{ fontSize: 16, color: '#039', marginBottom: 6, lineHeight: 1.25 }}>{main}</div>}{text}
+          {link && <div style={{ marginTop: 6 }}><a href={link} target="_blank" rel="noopener noreferrer" onClick={() => answer(null)}>{link}</a></div>}
         </div>
       </div>
       <div className="row" style={{ justifyContent: 'flex-end', gap: 8, padding: '10px 12px', background: '#f0f0f0', borderTop: '1px solid #dfdfdf' }}>

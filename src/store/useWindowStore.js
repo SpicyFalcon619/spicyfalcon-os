@@ -1,16 +1,16 @@
 import { create } from 'zustand';
 import { play } from '../lib/sounds';
+import { barRoom } from './useConfigStore';
 
-export const TASKBAR = 40;
 const topmost = (windows) => windows.filter((w) => !w.isMinimized && !w.closing).sort((a, b) => b.zIndex - a.zIndex)[0]?.id ?? null;
 
 
 // Where a window goes when it is put away: its own button on the taskbar, seen from its middle
 const dock = (w) => {
-  const task = document.querySelector(`.task[data-app="${w.app}"]`);
+  const task = document.querySelector(`.task[data-wins~="${w.id}"]`);
   if (!task) return { dock: null };
   const W = window.innerWidth;
-  const H = window.innerHeight - TASKBAR;
+  const H = window.innerHeight - barRoom();
   const [x, y, width, height] = w.isMaximized ? [0, 0, W, H] : w.snap ? [w.snap === 'left' ? 0 : W / 2, 0, W / 2, H] : [w.x, w.y, w.width, w.height];
   const t = task.getBoundingClientRect();
   return { dock: { x: Math.round(t.left + t.width / 2 - x - width / 2), y: Math.round(t.top + t.height / 2 - y - height / 2), k: Math.min(0.4, Math.max(0.06, 50 / width)) } };
@@ -53,7 +53,7 @@ const useWindowStore = create((set, get) => ({
       };
     }
     const vw = window.innerWidth;
-    const vh = window.innerHeight - TASKBAR;
+    const vh = window.innerHeight - barRoom();
     const width = Math.min(data.width ?? 640, vw - 20);
     const height = Math.min(data.height ?? 460, vh - 20);
     const step = s.spawn % 7;
@@ -141,7 +141,7 @@ const useWindowStore = create((set, get) => ({
     const list = s.windows.filter((w) => !w.isMinimized && w.resizable).sort((a, b) => a.zIndex - b.zIndex);
     if (!list.length) return s;
     const W = window.innerWidth;
-    const H = window.innerHeight - TASKBAR;
+    const H = window.innerHeight - barRoom();
     const spots = {};
     if (how === 'cascade') list.forEach((w, i) => { spots[w.id] = { x: 30 + i * 28, y: 20 + i * 28, width: Math.min(760, W * 0.6), height: Math.min(520, H * 0.7) }; });
     if (how === 'stacked') list.forEach((w, i) => { spots[w.id] = { x: 0, y: (H / list.length) * i, width: W, height: H / list.length }; });

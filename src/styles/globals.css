@@ -3,7 +3,7 @@
   --taskbar: 40px;
   --glass: 116 184 252;      /* window colour, set from Personalization */
   --glass-a: .55;
-  --glass-blur: blur(7px);
+  --glass-blur: blur(5px);
   --ui: 'Segoe UI', 'Selawik', 'Noto Sans', Tahoma, Geneva, Verdana, sans-serif;
   --z-taskbar: 9000;
   --z-start: 9100;

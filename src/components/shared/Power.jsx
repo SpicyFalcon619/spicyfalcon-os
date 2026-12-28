@@ -13,9 +13,12 @@ const Boot = () => (
     </div>
     <div style={{ fontSize: 21, fontWeight: 300 }}>Starting SpicyFalcon OS</div>
     <div style={{ marginTop: 60, fontSize: 12, color: '#8a8a8a' }}>A tribute to 2009</div>
-    <div className="skip">Click to skip</div>
+    <div className="skip">Click anywhere to skip and turn the sound on</div>
   </>
 );
+
+// The browser is silent until the first click, so the startup sound may have to wait for it
+const chime = () => whenAudible(() => play('startup'));
 
 const Power = () => {
   const { power, powerText } = useDesktopStore();
@@ -26,9 +29,9 @@ const Power = () => {
   useEffect(() => {
     const timers = [];
     const later = (ms, fn) => timers.push(setTimeout(fn, ms));
-    if (power === 'boot') later(2700, () => setPower('logon'));
+    if (power === 'boot') later(2700, () => { setPower('logon'); chime(); });
     if (power === 'logon') { for (let i = 1; i <= 8; i++) later(350 + i * 70, () => setTyped(i)); later(1250, () => setPower('welcome')); }
-    if (power === 'welcome') later(1000, () => { setPower('on'); whenAudible(() => play('startup')); });
+    if (power === 'welcome') later(1000, () => { setPower('on'); play('logon'); });
     return () => { timers.forEach(clearTimeout); setTyped(0); };
   }, [power, setPower]);
   useEffect(() => {
@@ -39,12 +42,12 @@ const Power = () => {
   }, [power, setPower]);
 
   if (power === 'on') return null;
-  if (power === 'boot') return <div className="power" role="dialog" aria-label="Starting" onPointerDown={() => setPower('on')}><Boot /></div>;
+  if (power === 'boot') return <div className="power" role="dialog" aria-label="Starting" onPointerDown={() => { setPower('on'); chime(); }}><Boot /></div>;
   if (power === 'sleep') return <div className="power" style={{ cursor: 'none' }} />;
   if (power === 'off') return <div className="power"><button type="button" aria-label="Power on" style={{ width: 66, height: 66, borderRadius: '50%', border: '1px solid #3b3b3b', background: 'radial-gradient(circle at 40% 30%, #3a3a3a, #111)', color: '#6cc6ff' }}><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round"><path d="M13 3v10M7 6.500a9 9 0 1 0 12 0" /></svg></button><div style={{ marginTop: 20, color: '#6a6a6a', fontSize: 12 }}>It is now safe to turn on your nostalgia.</div></div>;
 
   const wait = power === 'welcome' ? 'Welcome' : power === 'shutting' ? powerText : null;
-  const enter = () => { play('logon'); setPower('welcome'); };
+  const enter = () => setPower('welcome');
   return (
     <div className="power logon">
       {power !== 'shutting' && (

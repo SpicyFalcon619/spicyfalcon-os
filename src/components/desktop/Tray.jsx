@@ -233,7 +233,7 @@ const Tray = () => {
       {icon('network', 'Portfolio_5G: Internet access', <Bars />)}
       {icon('volume', `Speakers: ${muted ? 'Muted' : `${volume}%`}`, <Speaker volume={volume} muted={muted} />, { onWheel: (e) => nudgeVolume(e.deltaY < 0 ? 2 : -2) })}
       <button type="button" className={`clock${flyout === 'calendar' ? ' on' : ''}`} title={now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} onClick={() => toggleFlyout('calendar')}>
-        {now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}<br />{now.toLocaleDateString('en-US')}
+        {now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}<br /><span className="date">{now.toLocaleDateString('en-US')}</span>
       </button>
       {flyout === 'tray' && (
         <div className="flyout" style={{ right: 176 }} onPointerDown={(e) => e.stopPropagation()}>

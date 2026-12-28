@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { portfolioData } from '../../data/portfolioData';
-import { launch, openItem } from '../../lib/launch';
+import { launch, openItem, writeMail } from '../../lib/launch';
 
 const { personal, education, skills, projects, research } = portfolioData;
 const HONOURS = [
@@ -28,7 +28,7 @@ const Portfolio = ({ windowData }) => {
     <div className="cp text" style={{ height: '100%' }}>
       <div className="cp-side"><img src={personal.avatar} alt="" width="146" height="146" className="avatar" />
         {Object.entries(PAGES).map(([id, [label]]) => <button key={id} type="button" className="linky" style={{ fontWeight: at === id ? 700 : 400 }} onClick={() => setAt(id)}>{label}</button>)}
-        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 7 }}><b>See also</b><button type="button" className="linky" onClick={() => launch('pdf')}>Resume (PDF)</button><a className="linky" href={`mailto:${personal.email}`}>E-mail</a>{LINKS.map(([l, u]) => <a key={l} className="linky" href={u} target="_blank" rel="noopener noreferrer">{l}</a>)}</div></div>
+        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 7 }}><b>See also</b><button type="button" className="linky" onClick={() => launch('pdf')}>Resume (PDF)</button><button type="button" className="linky" onClick={writeMail}>E-mail</button>{LINKS.map(([l, u]) => <a key={l} className="linky" href={u} target="_blank" rel="noopener noreferrer">{l}</a>)}</div></div>
       <div className="cp-main about" key={at}><Page /></div>
     </div>
   );
