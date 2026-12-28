@@ -30,6 +30,7 @@ export const EGGS = [
   { id: 'tapes', name: 'Be kind, rewind', hint: 'Ten cassettes are hidden in Palm City. Look at the beach.' },
   { id: 'yeti', name: 'Lunch', hint: 'Ski below 1000 metres. Something is hungry.' },
   { id: 'deal11982', name: 'The impossible deal', hint: 'One FreeCell number has never been solved. It is below 12,000.' },
+  { id: 'doom', name: 'Degreelessness mode', hint: 'Play DOOM and become a god. It takes five letters.' },
   { id: 'moon', name: 'Shoot the moon', hint: 'In Hearts, take everything nobody wants.' },
   { id: 'recycler', name: 'You earned 0 tokens', hint: 'Recycle everything.' },
 ];

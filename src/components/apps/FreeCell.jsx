@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MenuBar } from '../shared/Menu';
-import { Face, Party, Pip, useDrag, useGameKeys } from '../shared/Cards';
-import { message } from '../../lib/launch';
+import { Face, Party, cardMenu, Pip, useDrag, useGameKeys } from '../shared/Cards';
+import { launch, message } from '../../lib/launch';
 import { missionPassed } from '../../lib/eggs';
 import { find } from '../../store/useEggStore';
 import { play } from '../../lib/sounds';
@@ -40,7 +40,7 @@ const FreeCell = ({ windowData }) => {
   };
   const undo = () => { if (!past.length || won) return; setG(past.at(-1)); setPast(past.slice(0, -1)); play('card'); };
   const { on, down, held, layer, busy } = useDrag(table, put);
-  useGameKeys(windowData, { f2: () => start(any()), 'ctrl+z': undo });
+  useGameKeys(windowData, { f2: () => start(any()), f7: () => launch('appearance'), 'ctrl+z': undo });
 
   // Cards nobody needs any more go home by themselves. Not right after an undo, or it could never be undone.
   const last = useRef(0);
@@ -57,7 +57,7 @@ const FreeCell = ({ windowData }) => {
   return (
     <div className="col" style={{ height: '100%' }}>
       <MenuBar menus={[
-        ['Game', [{ label: 'New game', short: 'F2', action: () => start(any()) }, { label: 'Restart this game', action: () => start(number) }, '-', { label: 'Undo', short: 'Ctrl+Z', off: !past.length, action: undo }]],
+        ['Game', [{ label: 'New game', short: 'F2', action: () => start(any()) }, { label: 'Restart this game', action: () => start(number) }, '-', { label: 'Undo', short: 'Ctrl+Z', off: !past.length, action: undo }, ...cardMenu]],
         ['Help', [{ label: 'How to play', action: () => message({ title: 'FreeCell', text: 'Every card is face up, so it is only you against you.\n\nThe four places on the left hold one card each. Build the four piles on the right from ace to king. In the columns, go down and change colour.\n\nDouble-click sends a card where it fits.' }) }]],
       ]} />
       <div className="felt grow" ref={table} {...on}>

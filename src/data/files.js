@@ -158,11 +158,14 @@ export const PLACES = {
   projects: { title: 'My Projects', parent: 'computer', icon: `${W}folder-open.png`, path: 'P:\\', view: 'large', items:
     projects.map((p) => ({ id: p.id, name: p.name, icon: p.icon, type: p.type, project: p.id, date: '12/28/2026 2:00 AM', about: p.description })) },
   games: { title: 'Games', icon: `${I}games.png`, path: 'Games', view: 'large', items: [
-    ...['solitaire', 'spider', 'freecell', 'hearts', 'minesweeper', 'chess', 'mahjong', 'pairs', 'pinball', 'bricks', 'ski', 'palm', 'cube', 'flappy'].map((a) => ({ ...exe(a), type: 'Game' })),
-    { ...exe('gta', 'GTA Vice City'), type: 'Game' },
+    ...['chess', 'freecell', 'hearts', 'backgammon', 'checkers', 'spades', 'mahjong', 'minesweeper', 'purble', 'solitaire', 'spider'].map((a) => ({ ...exe(a), type: 'Game' })),
+    { id: 'moregames', name: 'More Games from Microsoft', url: 'https://zone.msn.com', icon: `${W}moregames.png`, type: 'Internet Shortcut' },
+    { ...exe('doom'), type: 'Game' }, { ...exe('gta', 'GTA Vice City'), type: 'Game' },
+    folder('mygames', 'SpicyFalcon Games', `${W}folder.png`),
     { ...exe('scores'), type: 'Wins and best scores' },
     { ...exe('achievements'), type: 'How many have you found?' },
   ] },
+  mygames: { title: 'SpicyFalcon Games', parent: 'games', icon: `${W}folder.png`, path: 'Games\\SpicyFalcon Games', view: 'large', items: ['palm', 'pinball', 'bricks', 'ski', 'cube', 'flappy'].map((a) => ({ ...exe(a), type: 'Game' })) },
   network: { title: 'Network', icon: `${I}network.png`, path: 'Network', view: 'tiles', items: [
     ['SPICYFALCON-PC', null, 'This computer'], ['FAMILY-PC', 'nobody', 'Someone is watching a serial'], ['CYBERCAFE-07', 'cafe', '30 minutes left'], ['SMARTFRIDGE', 'nobody', 'It is 2009. How?'],
   ].map(([name, egg, type]) => ({ id: name, name, icon: `${I}computer.png`, type, ...(egg ? { egg } : { to: 'computer' }) })) },
@@ -178,6 +181,7 @@ export const DESKTOP_ITEMS = [
   { id: 'ie-icon', name: 'Internet Explorer', icon: `${I}ie.png`, type: 'Shortcut', shortcut: true, app: 'ie' },
   { id: 'spicetify-icon', name: 'Spicetify', icon: `${I}spicetify.png`, type: 'Shortcut', shortcut: true, app: 'spicetify' },
   { id: 'messenger-icon', name: 'Messenger', icon: `${I}w7/messenger.png`, type: 'Shortcut', shortcut: true, app: 'messenger' },
+  { id: 'doom-icon', name: 'DOOM', icon: `${W}doom.png`, type: 'Shortcut', shortcut: true, app: 'doom' },
   { id: 'gta-icon', name: 'GTA Vice City', icon: `${W}gta.png`, type: 'Shortcut', shortcut: true, app: 'gta' },
   { id: 'games-icon', name: 'Games', icon: `${I}games.png`, type: 'File folder', to: 'games' },
   { id: 'wastopia-icon', name: 'Wastopia', icon: `${I}recycle.png`, type: 'Internet Shortcut', shortcut: true, url: 'https://project-wastopia.vercel.app' },

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { MenuBar } from '../shared/Menu';
-import { message } from '../../lib/launch';
+import { launch, message } from '../../lib/launch';
 import { missionPassed } from '../../lib/eggs';
 import { play } from '../../lib/sounds';
 import { count } from '../../lib/scores';
-import { Face, Party, isRed as red, useDrag, useGameKeys } from '../shared/Cards';
+import { Face, Party, cardMenu, isRed as red, useDrag, useGameKeys } from '../shared/Cards';
 
 const deal = () => {
   const deck = Array.from({ length: 52 }, (_, i) => ({ id: i, s: (i / 13) | 0, r: i % 13, up: false }));
@@ -51,14 +51,14 @@ const Solitaire = ({ windowData }) => {
   };
   const undo = () => { if (!past.length || won) return; setG(past.at(-1)); setPast(past.slice(0, -1)); play('card'); };
   const { on, down, held, layer, busy } = useDrag(table, put);
-  useGameKeys(windowData, { f2: fresh, 'ctrl+z': undo });
+  useGameKeys(windowData, { f2: fresh, f7: () => launch('appearance'), 'ctrl+z': undo });
 
   const canFinish = !won && !g.stock.length && !g.waste.length && g.tab.every((t) => t.every((c) => c.up));
   useEffect(() => { if (!canFinish || busy) return undefined; const t = setTimeout(() => { for (let i = 0; i < 7; i++) { const c = g.tab[i].at(-1); if (!c) continue; for (let h = 0; h < 4; h++) if (put({ pile: 'tab', i, k: g.tab[i].length - 1 }, [c], { pile: 'home', i: h })) return; } }, 90); return () => clearTimeout(t); });  
 
   return (
     <div className="col" style={{ height: '100%' }}>
-      <MenuBar menus={[['Game', [{ label: 'New game', short: 'F2', action: fresh }, { label: 'Undo', short: 'Ctrl+Z', off: !past.length, action: undo }]], ['Help', [{ label: 'How to play', action: () => message({ title: 'Solitaire', text: 'Build the four piles at the top right from ace to king. Double-click a card to send it there. In the columns, go down and change colour.' }) }]]]} />
+      <MenuBar menus={[['Game', [{ label: 'New game', short: 'F2', action: fresh }, { label: 'Undo', short: 'Ctrl+Z', off: !past.length, action: undo }, ...cardMenu]], ['Help', [{ label: 'How to play', action: () => message({ title: 'Solitaire', text: 'Build the four piles at the top right from ace to king. Double-click a card to send it there. In the columns, go down and change colour.' }) }]]]} />
       <div className="felt grow" ref={table} {...on}>
         <div className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
           <button type="button" className="slot" aria-label="Draw a card" onClick={draw}>{g.stock.length ? <div className="card back" /> : <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="4"><circle cx="17" cy="17" r="12" /></svg>}</button>
@@ -72,7 +72,7 @@ const Solitaire = ({ windowData }) => {
         {layer()}
         {won && <Party table={table} from={(suit, r) => [r.width - 330 + suit * 82, 16]} onClick={fresh} />}
       </div>
-      <div className="mine-foot" style={{ background: '#0d4a26' }}><span>Time: {secs}</span><span>Score: {g.score}</span></div>
+      <div className="mine-foot" style={{ background: 'var(--felt-c)' }}><span>Time: {secs}</span><span>Score: {g.score}</span></div>
     </div>
   );
 };

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { MenuBar } from '../shared/Menu';
-import { Face, cardName, useGameKeys } from '../shared/Cards';
+import { Face, cardMenu, cardName, useGameKeys } from '../shared/Cards';
 import useConfigStore from '../../store/useConfigStore';
-import { message } from '../../lib/launch';
+import { launch, message } from '../../lib/launch';
 import { missionPassed } from '../../lib/eggs';
 import { find } from '../../store/useEggStore';
 import { play } from '../../lib/sounds';
@@ -20,7 +20,7 @@ const Hearts = ({ windowData }) => {
   const busy = useRef(false);
   const name = (p) => (p ? NAMES[p] : me);
   const start = () => { setG(dealHearts(0)); setPick([]); setNote(''); play('card'); };
-  useGameKeys(windowData, { f2: start });
+  useGameKeys(windowData, { f2: start, f7: () => launch('appearance') });
   const pass = PASS[g.round % 4];
   const can = g.phase === 'play' && g.turn === 0 ? legal(g, 0) : [];
 
@@ -56,7 +56,7 @@ const Hearts = ({ windowData }) => {
   const step = Math.min(44, 590 / Math.max(1, mine.length));
   return (
     <div className="col" style={{ height: '100%' }}>
-      <MenuBar menus={[['Game', [{ label: 'New game', short: 'F2', action: start }]], ['Help', [{ label: 'How to play', action: () => message({ title: 'Hearts', text: 'Do not take points. Every heart is one, the queen of spades is thirteen.\n\nFollow the suit that was led; the highest card of it takes the trick. First to 100 ends the game, and the fewest points win.\n\nOr take all of them. Then everybody else gets 26. That is called shooting the moon.' }) }]]]} />
+      <MenuBar menus={[['Game', [{ label: 'New game', short: 'F2', action: start }, ...cardMenu]], ['Help', [{ label: 'How to play', action: () => message({ title: 'Hearts', text: 'Do not take points. Every heart is one, the queen of spades is thirteen.\n\nFollow the suit that was led; the highest card of it takes the trick. First to 100 ends the game, and the fewest points win.\n\nOr take all of them. Then everybody else gets 26. That is called shooting the moon.' }) }]]]} />
       <div className="felt hearts grow">
         {[1, 2, 3].map((p) => <div key={p} className={`h-seat ${HERE[p]}`}><div className="h-backs">{g.hands[p].map((c, i) => <span key={c.id} style={p === 2 ? { left: i * 15 } : { top: i * 13 }} className="h-back" />)}</div></div>)}
         {[0, 1, 2, 3].map((p) => <div key={p} className={`h-name ${HERE[p]}${g.turn === p ? ' on' : ''}`}><b>{name(p)}</b><span>{g.totals[p]}{taken(p) > 0 && ` + ${taken(p)}`}</span></div>)}

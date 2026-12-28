@@ -14,7 +14,7 @@ const FOLDER = '/assets/icons/w7/folder.png';
 const all = Object.entries(APPS).filter(([, a]) => a.menu);
 const TREE = [
   ...all.filter(([, a]) => a.menu === 'root').map(([id]) => id).sort((a, b) => APPS[a].title.localeCompare(APPS[b].title)),
-  ...['Accessories', 'Games'].map((name) => ({ name, items: all.filter(([, a]) => a.menu === name).map(([id]) => id).sort((a, b) => APPS[a].title.localeCompare(APPS[b].title)) })),
+  ...['Accessories', 'Games', 'SpicyFalcon Games'].map((name) => ({ name, items: all.filter(([, a]) => a.menu === name).map(([id]) => id).sort((a, b) => APPS[a].title.localeCompare(APPS[b].title)) })),
 ];
 // Search looks through programs, control panel pages, projects and every file on the disk
 const INDEX = [
@@ -22,7 +22,7 @@ const INDEX = [
   ...[['Personalization', 'personalize', 'wallpaper background theme colour'], ['System', 'system', 'computer specs'], ['Device Manager', 'device-manager', 'hardware drivers'], ['Sound', 'sounds', 'volume audio'], ['Volume Mixer', 'mixer', 'volume'], ['Windows Mobility Center', 'mobility', 'brightness battery volume wireless display'], ['Keyboard Shortcuts', 'keys', 'keyboard keys help windows key alt tab'], ['Control Panel', 'control-panel', 'settings'], ['About Windows', 'winver', 'version']].map(([name, app, words]) => ({ group: 'Control Panel', name, words, icon: APPS[app].icon, go: () => launch(app) })),
   { group: 'Programs', name: 'On-Screen Keyboard', words: 'osk type ease of access', icon: '/assets/icons/w7/config.png', go: () => useDesktopStore.setState({ osk: true }) },
   ...portfolioData.projects.map((p) => ({ group: 'Projects', name: p.name, words: `${p.type} ${p.tags.join(' ')}`, icon: p.icon, go: () => openItem({ name: p.name, icon: p.icon, project: p.id }) })),
-  ...Object.entries(PLACES).filter(([id]) => !['projects', 'games', 'libraries'].includes(id)).flatMap(([, place]) => (place.items || []).filter((i) => i.type !== 'File folder' && !(i.app && i.type === 'Application' && !i.egg)).map((i) => ({ group: 'Files', name: i.name, icon: i.icon, go: () => openItem(i) }))),
+  ...Object.entries(PLACES).filter(([id]) => !['projects', 'games', 'mygames', 'libraries'].includes(id)).flatMap(([, place]) => (place.items || []).filter((i) => i.type !== 'File folder' && !(i.app && i.type === 'Application' && !i.egg)).map((i) => ({ group: 'Files', name: i.name, icon: i.icon, go: () => openItem(i) }))),
 ].filter((x, i, list) => list.findIndex((y) => y.group === x.group && y.name === x.name) === i);
 
 const StartMenu = () => {

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import useWindowStore from '../../store/useWindowStore';
+import useConfigStore from '../../store/useConfigStore';
+import { launch } from '../../lib/launch';
 
 /* What every card game here shares: the cards, dragging them, and the party at the end.
    Suits: 0 hearts, 1 diamonds, 2 spades, 3 clubs. Ranks: 0 is the ace, 12 the king. */
@@ -13,9 +15,25 @@ export const isRed = (c) => c.s < 2;
 export const Pip = ({ s, size, fill }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={PIP[s]} fill={fill || (s < 2 ? '#c8161d' : '#16181d')} /></svg>;
 export const cardName = (c) => `${{ A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }[RANK[c.r]] || RANK[c.r]} of ${SUITS[c.s]}`;
 
+// Where the suit marks sit on a number card, the way they have for two hundred years. Lower half: upside down
+const L = 27; const R = 73;
+const MARKS = [[], [[50, 15], [50, 85]], [[50, 15], [50, 50], [50, 85]], [[L, 15], [R, 15], [L, 85], [R, 85]], [[L, 15], [R, 15], [50, 50], [L, 85], [R, 85]], [[L, 15], [R, 15], [L, 50], [R, 50], [L, 85], [R, 85]], [[L, 15], [R, 15], [50, 32], [L, 50], [R, 50], [L, 85], [R, 85]], [[L, 15], [R, 15], [50, 32], [L, 50], [R, 50], [50, 68], [L, 85], [R, 85]], [[L, 14], [R, 14], [L, 38], [R, 38], [50, 50], [L, 62], [R, 62], [L, 86], [R, 86]], [[L, 14], [R, 14], [50, 26], [L, 38], [R, 38], [L, 62], [R, 62], [50, 74], [L, 86], [R, 86]]];
+const Middle = ({ c }) => {
+  if (c.r > 9) return <img className="court" src={`/assets/cards/${SUITS[c.s]}-${'jqk'[c.r - 10]}.webp`} alt="" draggable="false" />;
+  if (!c.r) return <span className="cpip"><Pip s={c.s} size={c.s === 2 ? 46 : 34} /></span>;
+  return <span className="marks">{MARKS[c.r].map(([x, y], i) => <i key={i} style={{ left: `${x}%`, top: `${y}%`, transform: `translate(-50%, -50%)${y > 50 ? ' rotate(180deg)' : ''}` }}><Pip s={c.s} size={c.r > 7 ? 13 : 15} /></i>)}</span>;
+};
+
+/* Change Appearance, the same for every card game */
+export const DECKS = { classic: 'Classic', crimson: 'Crimson', leaves: 'Leaves', night: 'Night' };
+export const FELTS = { green: 'Green', blue: 'Blue', wood: 'Wood', violet: 'Violet' };
+const dress = ({ deck, felt }) => Object.assign(document.documentElement.dataset, { deck: deck || 'classic', felt: felt || 'green' });
+dress(useConfigStore.getState()); useConfigStore.subscribe(dress);
+export const cardMenu = ['-', { label: 'Statistics', short: 'F4', action: () => launch('scores') }, { label: 'Change appearance', short: 'F7', action: () => launch('appearance') }];
+
 export const Face = ({ c, style, cls = '', ...on }) => (
   <div className={`card${c.up ? '' : ' back'} ${cls}`} style={style} aria-label={c.up ? cardName(c) : 'Card, face down'} {...on}>
-    {c.up && <><span className="ci" style={{ color: isRed(c) ? '#c8161d' : '#16181d' }}>{RANK[c.r]}<Pip s={c.s} size={12} /></span>{c.r > 9 ? <span className="cf" style={{ color: isRed(c) ? '#c8161d' : '#16181d' }}>{RANK[c.r]}<Pip s={c.s} size={20} /></span> : <span className="cpip"><Pip s={c.s} size={c.r ? 32 : 42} /></span>}</>}
+    {c.up && <><span className="ci" style={{ color: isRed(c) ? '#c8161d' : '#16181d' }}>{RANK[c.r]}<Pip s={c.s} size={12} /></span><Middle c={c} /></>}
   </div>
 );
 
@@ -59,7 +77,7 @@ export const useGameKeys = (windowData, keys) => {
     if (!front) return undefined;
     const on = (e) => {
       if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName) && e.key !== 'F2') return;
-      const f = live.current[`${e.ctrlKey ? 'ctrl+' : ''}${e.key.toLowerCase()}`];
+      const f = { f4: () => launch('scores'), ...live.current }[`${e.ctrlKey ? 'ctrl+' : ''}${e.key.toLowerCase()}`];
       if (f) { e.preventDefault(); f(); }
     };
     window.addEventListener('keydown', on);

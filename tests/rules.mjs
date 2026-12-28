@@ -5,6 +5,7 @@ import * as freecell from '../src/games/freecell.js';
 import * as hearts from '../src/games/hearts.js';
 import * as mahjong from '../src/games/mahjong.js';
 import * as pinball from '../src/games/pinball.js';
+import * as purble from '../src/games/purble.js';
 import * as spider from '../src/games/spider.js';
 
 let good = 0;
@@ -35,22 +36,39 @@ is('chess, mate in one', chess.ending(chess.make(back, chess.think(back, { depth
 /* Mahjong: the right 144 tiles, and every deal can be solved after a remix as well */
 let right = 0;
 let mixed = 0;
-for (let i = 0; i < 40; i++) {
-  let faces = mahjong.dealMahjong();
+is('Mahjong layouts', mahjong.LAYOUTS.map((m) => m.spots.length), Array(6).fill(144));
+for (let i = 0; i < 60; i++) {
+  const table = mahjong.LAYOUTS[i % 6];
+  let faces = mahjong.dealMahjong(table);
   const n = {};
   faces.forEach((f) => { n[f] = (n[f] || 0) + 1; });
   if (Object.keys(n).length === 42 && Object.entries(n).every(([f, k]) => k === (f < 34 ? 4 : 1))) right++;
   for (let k = 0; k < 30; k++) {
-    const pairs = mahjong.movesLeft(faces);
+    const pairs = mahjong.movesLeft(faces, table);
     if (!pairs.length) break;
     const pair = pairs[(Math.random() * pairs.length) | 0];
     faces = faces.map((f, j) => (pair.includes(j) ? null : f));
   }
-  const again = mahjong.remix(faces);
-  if (again && mahjong.movesLeft(again).length) mixed++;
+  const again = mahjong.remix(faces, table);
+  if (again && mahjong.movesLeft(again, table).length) mixed++;
 }
-is('Mahjong deals', right, 40);
-is('Mahjong remixes', mixed, 40);
+is('Mahjong deals', right, 60);
+is('Mahjong remixes', mixed, 60);
+
+/* Purble Place: the answers in the shop, and a whole day in the kitchen */
+is('shop, all right', purble.judge([0, 1, 2], [0, 1, 2]), [3, 0]);
+is('shop, all elsewhere', purble.judge([0, 1, 2], [1, 2, 0]), [0, 3]);
+is('shop, a colour twice', purble.judge([0, 0, 1, 2], [0, 1, 1, 1]), [2, 0]);
+is('shop, nothing', purble.judge([0, 0, 0], [1, 2, 1]), [0, 0]);
+for (const level of Object.keys(purble.KITCHEN)) {
+  let g = purble.newShift(level);
+  while (!g.over) {
+    for (const [id] of purble.stations(level)) { g = purble.pour(g, id, g.order[id]); g = purble.roll(g, 1); }
+    g = purble.deliver(g, 0);
+  }
+  is(`kitchen, ${level}`, `${g.over} ${g.done} ${g.cash}`, `won ${purble.KITCHEN[level].orders} ${purble.KITCHEN[level].orders * purble.KITCHEN[level].pay}`);
+}
+is('kitchen, no batter without a pan', purble.pour(purble.roll(purble.newShift('Beginner'), 1), 'batter', 0), null);
 
 /* Hearts: four computers play. Nobody cheats, and the points always add up */
 let wrong = 0;

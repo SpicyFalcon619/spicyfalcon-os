@@ -22,7 +22,7 @@ const FALCON = [
   [/who|about|you\b.*(do|study)/, () => ({ text: 'CSE undergrad at UIU, into machine learning, AI and data science. off the keyboard: games, Rubik\'s cubes and an Arch setup that is never finished.', link: ['About Me', () => launch('portfolio')] })],
   [/arch|linux|hypr/, () => 'I use Arch, by the way. open the Command Prompt and type neofetch'], [/cube|rubik/, () => ({ text: 'there is one in Games. scramble it, I dare you', link: ['Cube', () => launch('cube')] })],
   [/gta|vice/, () => ({ text: 'vice city is on the desktop. two discs, one radio, no homework done that year. I also made my own little city', link: ['Palm City', () => launch('palm')] })],
-  [/game|play|bored/, () => ({ text: 'fourteen of them. start with Palm City, or FreeCell if you like to suffer quietly', link: ['Games', () => launch('explorer', { path: 'games' })] })],
+  [/game|play|bored/, () => ({ text: 'all the ones from Windows 7, and DOOM. start with Chess Titans, or FreeCell if you like to suffer quietly', link: ['Games', () => launch('explorer', { path: 'games' })] })],
   [/doge|wow/, () => { runEgg('doge'); return 'such message'; }], [/brb|bye|gtg|g2g/, () => 'ok ttyl! *stays online for 6 more hours*'], [/lol|haha|rofl|lmao|xd/, () => pick(['rofl', 'hahaha', 'xD', 'I typed lol with a completely straight face'])],
   [/song|music|listen/, () => ({ text: 'now playing: Monsoon on a Tin Roof', link: ['Play it', () => launch('media-player', { track: 1 })] })], [/sleep|tired|late/, () => 'sleep is for people without a deadline. (go to sleep.)'], [/real|bot|human|auto/, () => 'I am an auto-reply with good manners. the real one is at the e-mail address.'], [/thank|thx|ty\b/, () => 'np :D'],
 ];

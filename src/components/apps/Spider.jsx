@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MenuBar } from '../shared/Menu';
-import { Face, Party, useDrag, useGameKeys } from '../shared/Cards';
-import { message } from '../../lib/launch';
+import { Face, Party, cardMenu, useDrag, useGameKeys } from '../shared/Cards';
+import { launch, message } from '../../lib/launch';
 import { missionPassed } from '../../lib/eggs';
 import { play } from '../../lib/sounds';
 import { count } from '../../lib/scores';
@@ -32,12 +32,12 @@ const Spider = ({ windowData }) => {
   useEffect(() => { if (!glow) return undefined; const t = setTimeout(() => setGlow(null), 1500); return () => clearTimeout(t); }, [glow]);
   const send = (i, k) => { const run = g.cols[i].slice(k); if (!isRun(run)) return; const spots = g.cols.map((c, j) => [c, j]).filter(([, j]) => j !== i && canPut(g, run, j)).sort(([a], [b]) => (b.at(-1)?.s === run[0].s) - (a.at(-1)?.s === run[0].s) || b.length - a.length); if (spots.length) put({ i }, run, { i: spots[0][1] }); };
   const { on, down, held, layer } = useDrag(table, put);
-  useGameKeys(windowData, { f2: () => start(), 'ctrl+z': undo, h: show, d: deal });
+  useGameKeys(windowData, { f2: () => start(), f7: () => launch('appearance'), 'ctrl+z': undo, h: show, d: deal });
 
   return (
     <div className="col" style={{ height: '100%' }}>
       <MenuBar menus={[
-        ['Game', [{ label: 'New game', short: 'F2', action: () => start() }, '-', { label: 'Undo', short: 'Ctrl+Z', off: !past.length, action: undo }, { label: 'Hint', short: 'H', action: show }, { label: 'Deal a new row', short: 'D', off: !g.stock.length, action: deal }, '-', ...LEVELS.map(([label, n]) => ({ label, mark: suits === n && 'dot', action: () => start(n) }))]],
+        ['Game', [{ label: 'New game', short: 'F2', action: () => start() }, '-', { label: 'Undo', short: 'Ctrl+Z', off: !past.length, action: undo }, { label: 'Hint', short: 'H', action: show }, { label: 'Deal a new row', short: 'D', off: !g.stock.length, action: deal }, ...cardMenu, '-', ...LEVELS.map(([label, n]) => ({ label, mark: suits === n && 'dot', action: () => start(n) }))]],
         ['Help', [{ label: 'How to play', action: () => message({ title: 'Spider Solitaire', text: 'Build runs from king down to ace in one suit. A finished run leaves the table; eight of them and you are free.\n\nAny card may sit on the next higher one, but only runs of one suit move together. Click the pile at the bottom right for ten more cards.' }) }]],
       ]} />
       <div className="felt grow" ref={table} {...on}>

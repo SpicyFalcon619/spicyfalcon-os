@@ -27,6 +27,8 @@ const useConfigStore = create(
       stickyKeys: false,
       saver: 'bubbles',
       saverWait: 10,     // minutes
+      deck: 'classic',   // the back of the cards, and the table under them
+      felt: 'green', chessSet: 'porcelain', chessBoard: 'wood',
       gadgets: [],
       note: null,
 

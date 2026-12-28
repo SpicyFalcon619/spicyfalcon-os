@@ -4,8 +4,10 @@ import useConfigStore from '../../store/useConfigStore';
 import { APPS } from '../../data/apps';
 import { launch, message } from '../../lib/launch';
 import { best, forgetScores, tally } from '../../lib/scores';
+import { play } from '../../lib/sounds';
 import { SAVERS, runSaver } from '../../lib/savers';
 import { showSaver } from '../shared/Saver';
+import { DECKS, FELTS } from '../shared/Cards';
 
 const close = (win) => useWindowStore.getState().closeWindow(win.id);
 
@@ -48,13 +50,46 @@ export const CharMap = () => {
   );
 };
 
+/* ---------- Change Appearance ---------- */
+export const Appearance = ({ windowData }) => {
+  const { deck, felt, set } = useConfigStore();
+  const [was] = useState({ deck, felt });
+  const row = (name, all, now) => <fieldset className="look"><legend>{name === 'deck' ? 'Select a deck' : 'Select a background'}</legend>{Object.entries(all).map(([id, label]) => <button key={id} type="button" aria-pressed={now === id} data-deck={name === 'deck' ? id : undefined} data-felt={name === 'felt' ? id : undefined} onClick={() => set({ [name]: id })}>{name === 'deck' ? <span className="card back" /> : <span className="felt" />}{label}</button>)}</fieldset>;
+  return (
+    <div className="saver-set">
+      {row('deck', DECKS, deck)}{row('felt', FELTS, felt)}
+      <div className="row" style={{ justifyContent: 'flex-end', gap: 7 }}><button type="button" className="btn default" onClick={() => close(windowData)}>OK</button><button type="button" className="btn" onClick={() => { set(was); close(windowData); }}>Cancel</button></div>
+    </div>
+  );
+};
+
+/* ---------- Internet Backgammon, Checkers and Spades ---------- */
+const SITE = 'https://zone.msn.com';
+export const Zone = ({ windowData }) => {
+  const { title, icon } = APPS[windowData.app];
+  const [on, setOn] = useState(false);
+  const [ended, setEnded] = useState(false);
+  useEffect(() => { if (!on || ended) return undefined; const t = setTimeout(() => { setEnded(true); play('error'); }, 3600); return () => clearTimeout(t); }, [on, ended]);
+  return (
+    <div className="zone">
+      <header><img src={icon} alt="" width="48" height="48" /><h1>{title}</h1></header>
+      <div className="grow">
+        {!on && <><h2>Welcome</h2><p>This game pairs you with players from around the world. An Internet connection is needed.</p><p>Your computer will tell the game server your skill level and language, and nothing else.</p></>}
+        {on && !ended && <><h2>Looking for other players...</h2><p>Waiting for the game server.</p><div className="progress marquee"><i /></div></>}
+        {ended && <><h2>Nobody is there any more</h2><p>Microsoft switched the servers of its Internet games off on January 22, 2020. This one was only ever playable online, so nothing is left to play it against.</p><p>Microsoft still has games for the browser on its own site.</p></>}
+      </div>
+      <footer>{ended ? <button type="button" className="btn" onClick={() => window.open(SITE, '_blank', 'noopener,noreferrer')}>Microsoft's game site</button> : <button type="button" className="btn default" disabled={on} onClick={() => setOn(true)}>Play</button>}<button type="button" className="btn" onClick={() => close(windowData)}>{ended ? 'Close' : 'Quit'}</button></footer>
+    </div>
+  );
+};
+
 /* ---------- Game Statistics ---------- */
 const clock = (n) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
 const money = (n) => n.toLocaleString('en-US');
 const BOARD = [
   ['solitaire'], ['freecell'], ['spider'], ['hearts'], ['chess'], ['mahjong', () => best('mahjong') && `Fastest: ${clock(best('mahjong'))}`],
   ['minesweeper', () => ['Beginner', 'Intermediate', 'Advanced'].filter((l) => best(`mines-${l}`)).map((l) => `${l}: ${best(`mines-${l}`)} s`).join(', ')],
-  ['pairs', () => ['Beginner', 'Intermediate', 'Advanced'].filter((l) => best(`pairs-${l}`)).map((l) => `${l}: ${best(`pairs-${l}`)} tries`).join(', ')],
+  ['purble', () => [...['Beginner', 'Intermediate', 'Advanced'].filter((l) => best(`pairs-${l}`)).map((l) => `Pairs, ${l}: ${best(`pairs-${l}`)} tries`), ...['Beginner', 'Intermediate', 'Advanced'].filter((l) => best(`shop-${l}`)).map((l) => `Shop, ${l}: ${best(`shop-${l}`)} guesses`), best('cakes') && `Best day in the kitchen: $${money(best('cakes'))}`].filter(Boolean).join(', ')],
   ['pinball', () => best('pinball') && `Best: ${money(best('pinball'))}`], ['bricks', () => best('bricks') && `Best: ${money(best('bricks'))}`], ['ski', () => best('ski') && `Farthest: ${money(best('ski'))} m`], ['palm', () => best('drive') && `Most money: $${money(best('drive'))}`],
   ['flappy', () => best('flappy') && `Best: ${best('flappy')} pipes`], ['cube', () => best('cube') && `Fastest: ${clock(best('cube') / 1000)}`],
 ];
@@ -66,7 +101,7 @@ export const Scores = () => {
       <div className="grow" style={{ overflow: 'auto', padding: 10 }}>
         {BOARD.map(([id, more]) => { const [w, n] = all[id] || [0, 0]; const extra = more?.() || ''; return (
           <button key={id} type="button" className="p-row" style={{ alignItems: 'center', padding: '5px 8px' }} onDoubleClick={() => launch(id)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); launch(id); } }}>
-            <img src={APPS[id].icon} alt="" width="28" height="28" /><span className="grow"><b style={{ fontWeight: 600 }}>{APPS[id].title}</b><br /><small>{extra || (n ? '' : 'Not finished yet')}</small></span>{n > 0 && <small>{id === 'solitaire' || id === 'freecell' || id === 'spider' || id === 'pairs' ? `Won ${w}` : `Won ${w} of ${n}`}</small>}
+            <img src={APPS[id].icon} alt="" width="28" height="28" /><span className="grow"><b style={{ fontWeight: 600 }}>{APPS[id].title}</b><br /><small>{extra || (n ? '' : 'Not finished yet')}</small></span>{n > 0 && <small>{id === 'solitaire' || id === 'freecell' || id === 'spider' ? `Won ${w}` : `Won ${w} of ${n}`}</small>}
           </button>); })}
       </div>
       <div className="row" style={{ justifyContent: 'space-between', padding: 9, background: '#f0f0f0', borderTop: '1px solid #dfdfdf' }}><small>Kept in this browser only. Double-click a game to play it.</small><button type="button" className="btn" onClick={async () => { if (await message({ title: 'Game Statistics', icon: 'question', text: 'Forget every score and every win?', buttons: ['Yes', 'No'] }) === 'Yes') { forgetScores(); again((x) => x + 1); } }}>Reset</button></div>

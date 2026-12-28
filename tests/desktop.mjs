@@ -104,7 +104,7 @@ T('start', async (p) => {
   await pic(p, 'start');
   ok('start opens', await seen(p.locator('.start')));
   await p.click('.start-all button');
-  await p.locator('.start-list button', { hasText: 'Games' }).click();
+  await p.locator('.start-list button', { hasText: /^Games$/ }).click();
   ok('games folder', await seen(p.locator('.start-list button', { hasText: 'Solitaire' })));
   await pic(p, 'allprog');
   await p.fill('.start-search input', 'shetu');
@@ -708,21 +708,40 @@ T('hearts', async (p) => {
 });
 T('chess', async (p) => {
   await run(p, 'chess');
-  const w = win(p, 'Chess');
-  await w.getByLabel('e2, white pawn').click();
+  const w = win(p, 'Chess Titans');
+  ok('32 pieces in 3D', await until(p, () => window.stage?.count?.() === 32, null, 20000));
+  await sleep(400);
+  await still(w);
+  const at = (i) => p.evaluate((x) => window.stage.at(x), i);
+  await p.mouse.click(...(await at(52)));
   ok('two squares to go to', await soon(async () => (await w.locator('.sq.goal').count()) === 2));
-  await w.getByLabel('e4', { exact: true }).click();
+  await pic(p, 'chess-pick');
+  await p.mouse.click(...(await at(36)));
   ok('the computer answers', await soon(async () => (await w.locator('.chess-side li span').nth(1).textContent()) !== '' && (await w.getByText('Your move').count()) === 1, 15000));
   await pic(p, 'chess');
   await p.keyboard.press('Control+z');
   ok('chess undo', await seen(w.getByLabel('e2, white pawn')));
   await w.locator('.menubar button', { hasText: 'Game' }).first().click();
   await p.getByText('New game as Black').click();
+  ok('ten levels', await seen(w.getByText('Level 2', { exact: true })));
   ok('as Black it starts', await soon(async () => (await w.locator('.chess-side li span').first().textContent().catch(() => '')) !== '', 15000));
+  const menu = async (name, item) => { await w.locator('.menubar button', { hasText: name }).first().click(); await p.getByText(item, { exact: true }).click(); };
+  await menu('View', 'Frosted glass pieces');
+  await menu('View', 'Marble board');
+  await sleep(500);
+  await pic(p, 'chess-glass');
+  // The flat board does the same without 3D
+  await menu('View', 'Seen from above');
+  await w.getByLabel('e7, black pawn').click();
+  ok('flat board', await soon(async () => (await w.locator('.sq.goal').count()) > 0));
+  await pic(p, 'chess-flat');
 });
 T('tiles', async (p) => {
   await run(p, 'mahjong');
-  const w = win(p, 'Mahjong');
+  const w = win(p, 'Mahjong Titans');
+  await w.getByRole('button', { name: 'Spider' }).waitFor();
+  await pic(p, 'mahjong-pick');
+  await w.getByRole('button', { name: 'Turtle' }).click();
   ok('144 tiles', await soon(async () => (await w.locator('.mj-tile').count()) === 144));
   await p.keyboard.press('h');
   await w.locator('.mj-tile.glow').first().waitFor();
@@ -732,7 +751,10 @@ T('tiles', async (p) => {
   await pic(p, 'mahjong');
   await w.locator('.key.x').click();
   await run(p, 'pairs');
-  const g = win(p, 'Pairs');
+  const g = win(p, 'Purble Place');
+  await g.getByText('Purble Pairs').waitFor();
+  await pic(p, 'purble');
+  await g.getByText('Purble Pairs').click();
   await g.locator('.pair').first().waitFor();
   // Turn all of them over once, then remember
   const names = [];
@@ -748,7 +770,7 @@ T('tiles', async (p) => {
   ok('mission passed', await found(p, 'mission'));
   await p.getByRole('button', { name: 'Close', exact: true }).last().click();
   await run(p, 'scores');
-  ok('statistics know it', await seen(win(p, 'Game Statistics').getByText(/^Beginner: \d+ tries$/)));
+  ok('statistics know it', await seen(win(p, 'Game Statistics').getByText(/^Pairs, Beginner: \d+ tries$/)));
 });
 T('pinball', async (p) => {
   await run(p, 'pinball');
@@ -1083,6 +1105,93 @@ T('osk', async (p) => {
   ok('Y means Yes', await gone(p.getByText('Do you want to turn on Sticky Keys?')));
   await p.keyboard.press('Shift'); await p.keyboard.type('ab');
   ok('one capital', await soon(async () => (await p.locator('.win textarea').inputValue()).endsWith('Ab')), JSON.stringify(await p.locator('.win textarea').inputValue()));
+});
+T('looks', async (p) => {
+  await run(p, 'solitaire');
+  const w = win(p, 'Solitaire');
+  await w.locator('.card').first().waitFor();
+  await p.keyboard.press('F7');
+  const a = win(p, 'Change Appearance');
+  await a.getByText('Crimson').click();
+  await a.getByText('Blue').click();
+  ok('another deck and table', await until(p, () => document.documentElement.dataset.deck === 'crimson' && document.documentElement.dataset.felt === 'blue'));
+  await pic(p, 'appearance');
+  await a.getByRole('button', { name: 'Cancel' }).click();
+  ok('cancel puts them back', await until(p, () => document.documentElement.dataset.deck === 'classic' && document.documentElement.dataset.felt === 'green'));
+  await run(p, 'checkers');
+  const z = win(p, 'Internet Checkers');
+  await z.getByRole('button', { name: 'Play' }).click();
+  ok('the servers are gone', await seen(z.getByText('January 22, 2020')));
+  await pic(p, 'zone');
+});
+T('purble', async (p) => {
+  await run(p, 'purbleplace');
+  const w = win(p, 'Purble Place');
+  // The kitchen: read the order, make the cake, twice right and three times wrong
+  await w.getByText('Comfy Cakes').click();
+  const bake = async (right) => {
+    const order = (await w.locator('.p-tv .cake').getAttribute('aria-label')).split(', ');
+    for (const part of order) {
+      const [name] = part.split(' ');
+      const box = w.locator('.p-machine.on');
+      const names = await box.locator('button').evaluateAll((l) => l.map((x) => x.title));
+      await box.locator(`button[title="${right ? name : names.find((x) => x !== name)}"]`).click();
+      await p.keyboard.press('ArrowRight');
+    }
+    await w.getByRole('button', { name: 'Close the box' }).click();
+  };
+  await bake(true);
+  ok('a cake is sold', await seen(w.getByText('1 of 5')));
+  await bake(true);
+  await w.locator('.p-machine.on button').first().click();
+  await p.keyboard.press('ArrowRight');
+  await w.locator('.p-machine.on button').nth(1).click();
+  await sleep(500);
+  await pic(p, 'cakes');
+  await w.locator('.menubar button', { hasText: 'Game' }).first().click();
+  await p.getByText('Advanced', { exact: true }).click();
+  for (let i = 0; i < 3; i++) await bake(false);
+  ok('three wrong cakes', await seen(w.getByText('The kitchen is closed')));
+  await p.keyboard.press('Escape');
+  // The shop: nine guesses are enough for three parts in three colours, six are allowed, so just play until the curtain opens
+  await w.getByText('Purble Shop').click();
+  const left = [];
+  for (let a = 0; a < 27; a++) left.push([(a / 9) | 0, ((a / 3) | 0) % 3, a % 3]);
+  const judge = (s, g) => { const e = s.filter((c, i) => c === g[i]).length; const n = [0, 1, 2].reduce((k, c) => k + Math.min(s.filter((x) => x === c).length, g.filter((x) => x === c).length), 0); return `${e} right, ${n - e} elsewhere`; };
+  let can = left;
+  for (let n = 0; n < 6 && !(await w.locator('.p-behind .open').count()); n++) {
+    const g = can[0];
+    for (let i = 0; i < 3; i++) await w.locator('.p-shelf').nth(i).locator('button').nth(g[i]).click();
+    if (n === 1) await pic(p, 'shop');
+    await w.getByRole('button', { name: 'Ask' }).click();
+    const line = w.locator('.p-behind li').nth(n);
+    await line.waitFor();
+    const said = (await line.innerText()).trim();
+    can = can.filter((s) => s !== g && judge(s, g) === said);
+  }
+  ok('the right visitor', await seen(w.getByText('That is the one!')));
+  await sleep(900);
+  await pic(p, 'shop-won');
+});
+T('doom', async (p) => {
+  const asked = [];
+  p.on('request', (r) => { if (!r.url().startsWith('http://localhost') && !/^(data|blob):/.test(r.url())) asked.push(r.url()); });
+  await dbl(p, 'DOOM');
+  ok('DOOM draws', await until(p, () => window.stage?.look?.().frames > 30, null, 60000));
+  await sleep(process.env.PICTURES ? 6000 : 500);
+  await pic(p, 'doom');
+  // Past the title, then the oldest cheat
+  for (const k of ['Escape', 'Enter', 'Enter', 'Enter']) { await p.keyboard.press(k, { delay: 120 }); await sleep(700); }
+  await sleep(1500);
+  await p.keyboard.type('iddqd', { delay: 110 });
+  ok('god mode', await found(p, 'doom'));
+  await pic(p, 'doom-play');
+  ok('it makes noise', await until(p, () => window.stage.look().loud > 0.01, null, 20000));
+  await p.locator('.desktop').first().click({ position: { x: 700, y: 20 } }).catch(() => {});
+  const n = await p.evaluate(() => window.stage.look().frames);
+  await win(p, 'DOOM').locator('.key.x').click();
+  ok('DOOM closes', await gone(win(p, 'DOOM')), String(n));
+  ok('nothing asked elsewhere', !asked.some((u) => !/^https:\/\/(fonts|spicyfalcon)/.test(u)), asked.join());
 });
 T('phone', async () => {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

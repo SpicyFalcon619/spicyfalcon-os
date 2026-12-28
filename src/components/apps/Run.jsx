@@ -5,7 +5,7 @@ import { APPS } from '../../data/apps';
 import { launch, message } from '../../lib/launch';
 import { runEgg } from '../../lib/eggs';
 
-const NAMES = { mspaint: 'paint', calc: 'calculator', iexplore: 'ie', taskmgr: 'task-manager', control: 'control-panel', wmplayer: 'media-player', winmine: 'minesweeper', sol: 'solitaire', spidersolitaire: 'spider', mshearts: 'hearts', shvlzm: 'hearts', chesstitans: 'chess', pbrush: 'paint', skifree: 'ski', vicecity: 'gta', 'gta-vc': 'gta', devmgmt: 'device-manager', 'devmgmt.msc': 'device-manager', msconfig: 'system', dfrgui: 'defrag', 'desk.cpl': 'personalize', 'mmsys.cpl': 'sounds', msnmsgr: 'messenger', msn: 'messenger', solitaire: 'solitaire', explorer: 'explorer', resume: 'pdf', regedit: 'system', mblctr: 'mobility', shutdown: 'shutdown', keys: 'keys' };
+const NAMES = { mspaint: 'paint', calc: 'calculator', iexplore: 'ie', taskmgr: 'task-manager', control: 'control-panel', wmplayer: 'media-player', winmine: 'minesweeper', sol: 'solitaire', spidersolitaire: 'spider', mshearts: 'hearts', shvlzm: 'hearts', chesstitans: 'chess', mahjongtitans: 'mahjong', purbleplace: 'purble', pairs: 'purble', doom2: 'doom', bckgzm: 'backgammon', chkrzm: 'checkers', pbrush: 'paint', skifree: 'ski', vicecity: 'gta', 'gta-vc': 'gta', devmgmt: 'device-manager', 'devmgmt.msc': 'device-manager', msconfig: 'system', dfrgui: 'defrag', 'desk.cpl': 'personalize', 'mmsys.cpl': 'sounds', msnmsgr: 'messenger', msn: 'messenger', solitaire: 'solitaire', explorer: 'explorer', resume: 'pdf', regedit: 'system', mblctr: 'mobility', shutdown: 'shutdown', keys: 'keys' };
 export const runCommand = (text) => {
   const t = text.trim().toLowerCase().replace(/\.exe$/, '');
   if (!t) return true;

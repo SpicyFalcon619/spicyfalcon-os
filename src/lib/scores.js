@@ -15,4 +15,4 @@ export const count = (game, won) => {
   const [w, n] = all[game] || [0, 0];
   localStorage.setItem('sf-tally', JSON.stringify({ ...all, [game]: [w + (won ? 1 : 0), n + 1] }));
 };
-export const forgetScores = () => Object.keys(localStorage).filter((k) => /^sf-(tally|flappy|cube|mines-|pin|brick|ski|drive|pairs|mahjong)/.test(k)).forEach((k) => localStorage.removeItem(k));
+export const forgetScores = () => Object.keys(localStorage).filter((k) => /^sf-(tally|flappy|cube|mines-|pin|brick|ski|drive|pairs|cakes|shop|mahjong)/.test(k)).forEach((k) => localStorage.removeItem(k));
