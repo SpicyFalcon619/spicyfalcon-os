@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Original game</title>
+<meta name="robots" content="noindex">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+/* Wine draws a title bar of its own; the desktop's window already has one, so it stays above the edge */
+#view { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+#glass { position: absolute; }
+canvas { outline: none; }
+</style>
+</head>
+<body>
+<div id="view"><div id="glass"></div></div>
+<script type="module" src="play.js"></script>
+</body>
+</html>

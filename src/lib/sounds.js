@@ -36,13 +36,21 @@ const loudest = (scope) => {
 };
 const height = (top) => (top < 0.0008 ? 0 : Math.min(1, Math.pow(top * 2, 0.42)));
 
+const other = { top: 0, at: -1000 };
+/** A game that makes its own sound in its own page says how loud that is, before any slider */
+export const heardElsewhere = (top) => { other.top = top; other.at = performance.now(); };
 /** How loud a channel is right now, 0 to 1: `heard` with every slider applied, `full` as if they were all at the top. */
 export const loudness = (id) => {
-  if (!ctx) return { heard: 0, full: 0 };
-  const top = loudest(channels[id].scope);
-  if (id === 'device') return { heard: height(top), full: 0 };
+  const page = performance.now() - other.at < 300 ? other.top : 0;
+  if (!ctx && !page) return { heard: 0, full: 0 };
+  let top = ctx ? loudest(channels[id].scope) : 0;
+  if (id === 'device') return { heard: height(Math.max(top, page * share('games') * level())), full: 0 };
+  if (id === 'games') top = Math.max(top, page);
   return { heard: height(top * share(id) * level()), full: height(top) };
 };
+
+/** What the sliders leave of a channel, for a game that makes its own sound in its own page */
+export const loudFor = (id) => level() * share(id);
 
 export const audio = () => {
   if (!ctx) {

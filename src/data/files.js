@@ -162,6 +162,7 @@ export const PLACES = {
     { id: 'moregames', name: 'More Games from Microsoft', url: 'https://zone.msn.com', icon: `${W}moregames.png`, type: 'Internet Shortcut' },
     { ...exe('doom'), type: 'Game' }, { ...exe('gta', 'GTA Vice City'), type: 'Game' },
     folder('mygames', 'SpicyFalcon Games', `${W}folder.png`),
+    { ...exe('original-games'), type: 'Play the real ones from your own copy' },
     { ...exe('scores'), type: 'Wins and best scores' },
     { ...exe('achievements'), type: 'How many have you found?' },
   ] },

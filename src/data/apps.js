@@ -38,6 +38,7 @@ export const APPS = {
   bricks: { title: 'Brick Breaker', icon: `${I}games.png`, size: [560, 650], hue: '110 190 255', menu: 'SpicyFalcon Games' },
   ski: { title: 'Slope Falcon', icon: `${I}games.png`, size: [700, 600], hue: '210 230 250', menu: 'SpicyFalcon Games' },
   palm: { title: 'Palm City', icon: `${I}games.png`, size: [960, 640], hue: '255 110 190', menu: 'SpicyFalcon Games' },
+  'original-games': { title: 'Original Games', icon: `${W}gamecenter.png`, size: [500, 620], resizable: false, hue: '255 190 110', menu: 'Games' },
   scores: { title: 'Game Statistics', icon: `${W}trophy.png`, size: [470, 560], hue: '255 210 80', menu: 'Games' },
   'task-manager': { title: 'Windows Task Manager', icon: `${I}task-manager.png`, size: [500, 540], hue: '110 230 130', menu: 'Accessories' },
   'control-panel': { title: 'Control Panel', icon: `${I}control-panel.png`, size: [860, 560], hue: '110 190 255' },

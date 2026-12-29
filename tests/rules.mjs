@@ -7,6 +7,8 @@ import * as mahjong from '../src/games/mahjong.js';
 import * as pinball from '../src/games/pinball.js';
 import * as purble from '../src/games/purble.js';
 import * as spider from '../src/games/spider.js';
+import { withWords } from '../src/lib/words.js';
+import { program, texts } from './program.mjs';
 
 let good = 0;
 const bad = [];
@@ -139,6 +141,13 @@ for (let n = 0; n < 40; n++) {
   if (t === 60 * 60) never++;
 }
 is('city, police who got lost', never, 0);
+
+/* An original game gets its texts from the language file beside it */
+const joined = texts(withWords(program({ 7: 'its own', 40: 'old' }), program({ 40: 'new', 182: 'Select Difficulty', 183: 'What level?' }), [182]));
+is('texts, the program keeps its own', joined[7], 'its own');
+is('texts, the language file wins', joined[40], 'new');
+is('texts, a title is closed', JSON.stringify(joined[182]), JSON.stringify('Select Difficulty\0'));
+is('texts, the next one is whole', joined[183], 'What level?');
 
 bad.forEach((x) => console.log('FAIL', x));
 console.log(`Rules: ${good} good, ${bad.length} bad`);

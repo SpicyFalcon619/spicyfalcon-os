@@ -25,6 +25,7 @@ const useConfigStore = create(
       muted: false,
       systemSounds: true,
       soundSource: 'made', // 'own': the visitor's files, from lib/ownSounds.js
+      originals: true,   // the visitor's own copies of the Windows 7 games, once there are any: lib/ownGames.js
       mix: {},           // Volume Mixer: { player: { volume, muted } }
       stickyKeys: false,
       pins: PINNED_TASKBAR, // programs that stay on the taskbar, and the order everything is dragged into

@@ -1,4 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import useConfigStore from '../../store/useConfigStore';
+import { PROGRAMS, loadGames, ownGames } from '../../lib/ownGames';
 
 const page = (load, name) => lazy(() => load().then((m) => ({ default: name ? m[name] : m.default })));
 const settings = () => import('./Settings');
@@ -20,11 +22,23 @@ const APP = {
   system: page(settings, 'System'), winver: page(settings, 'Winver'), update: page(settings, 'Update'),
   achievements: page(() => import('./Achievements')), gta: page(small, 'Gta'), 'plant-doctor': page(small, 'PlantDoctor'), defrag: page(small, 'Defrag'),
   keys: page(() => import('./Keys')), mobility: page(tools, 'Mobility'), taskbar: page(settings, 'TaskbarProperties'), shutdown: page(tools, 'ShutDown'), copying: page(tools, 'Copying'),
+  'original-games': page(() => import('./OriginalGames')),
   dialog: page(() => import('./Dialog')),
+};
+
+const Original = page(() => import('./OriginalGame'));
+const Wait = () => <div className="app-wait"><span className="ring blue" /></div>;
+
+/** A game from Windows 7: the visitor's own copy if there is one, else the one made here. Settled once, when the window opens. */
+const Either = ({ windowData, app }) => {
+  const [own, setOwn] = useState(null);
+  useEffect(() => { let here = true; loadGames().then(() => here && setOwn(!!ownGames()[app] && useConfigStore.getState().originals)); return () => { here = false; }; }, [app]);
+  const Made = APP[app];
+  return own === null ? <Wait /> : own ? <Original windowData={windowData} app={app} /> : <Made windowData={windowData} />;
 };
 
 const AppRouter = ({ windowData }) => {
   const App = APP[windowData.component];
-  return App ? <Suspense fallback={<div className="app-wait"><span className="ring blue" /></div>}><App windowData={windowData} /></Suspense> : null;
+  return App ? <Suspense fallback={<Wait />}>{PROGRAMS[windowData.component] ? <Either windowData={windowData} app={windowData.component} /> : <App windowData={windowData} />}</Suspense> : null;
 };
 export default AppRouter;

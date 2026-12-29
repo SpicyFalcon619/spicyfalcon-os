@@ -71,7 +71,9 @@ const useWindowStore = create((set, get) => ({
     };
   }),
 
+  /** A program that has something to ask first puts `ask` on its window; it closes the window itself afterwards */
   closeWindow: (id) => {
+    if (get().windows.find((w) => w.id === id)?.ask?.()) return;
     set((s) => {
       const windows = s.windows.map((w) => (w.id === id ? { ...w, closing: true } : w));
       return { windows, activeWindowId: s.activeWindowId === id ? topmost(windows) : s.activeWindowId, peekId: null };

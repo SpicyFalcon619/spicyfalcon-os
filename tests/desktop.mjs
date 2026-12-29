@@ -1,6 +1,10 @@
 // Uses the built desktop the way a visitor does, every part in its own page: npm test, or npm test -- start,games
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { program } from './program.mjs';
 const only = process.argv[2];
 const server = await preview({ preview: { port: 4899 } });
 const { port } = new URL(server.resolvedUrls.local[0]);
@@ -1081,6 +1085,42 @@ T('ownsounds', async (p) => {
   await w.getByRole('button', { name: 'Remove my files' }).click();
   ok('removed again', await seen(w.locator('.field', { hasText: '(None)' })));
 });
+T('originals', async (p) => {
+  // The robot has no Windows 7 and often no graphics card: a made-up program shows the way there and the way back
+  const folder = mkdtempSync(join(tmpdir(), 'win7-games-'));
+  mkdirSync(join(folder, 'Solitaire/en-US'), { recursive: true });
+  mkdirSync(join(folder, 'Hearts'));
+  writeFileSync(join(folder, 'Solitaire/Solitaire.exe'), program({ 1: 'Solitaire' }));
+  writeFileSync(join(folder, 'Solitaire/en-US/Solitaire.exe.mui'), program({ 2: 'New Game' }));
+  writeFileSync(join(folder, 'Hearts/Hearts.exe'), program({}, 0x14c));
+  const none = mkdtempSync(join(tmpdir(), 'no-games-'));
+  writeFileSync(join(none, 'notes.txt'), 'nothing');
+  const open = async (what) => { await p.click('.orb'); await p.fill('.start-search input', what); await sleep(150); await p.keyboard.press('Enter'); };
+  await open('original games');
+  const w = win(p, 'Original Games');
+  await w.getByLabel('Games folder').setInputFiles(none);
+  ok('a folder without games', await seen(w.getByText('None of the games is in that folder.')));
+  await w.getByLabel('Games folder').setInputFiles(folder);
+  ok('a game is found', await seen(w.getByText('1 game is ready.')));
+  ok('a 32-bit one is not', await seen(w.getByText('Could not use: Hearts.')));
+  ok('the list says so', (await w.locator('.yes').count()) === 1);
+  await pic(p, 'originals');
+  await w.getByRole('button', { name: 'OK' }).click();
+  await open('solitaire');
+  ok('the original opens', await seen(p.locator('.stage.original iframe')));
+  ok('its frame may share memory', await soon(() => p.frames().find((f) => f.url().includes('/win7/'))?.evaluate(() => window.crossOriginIsolated).catch(() => false)));
+  ok('the desktop itself stays as it was', !(await p.evaluate(() => window.crossOriginIsolated)));
+  await p.evaluate(() => { const f = document.querySelector('.stage.original iframe'); window.dispatchEvent(new MessageEvent('message', { source: f.contentWindow, origin: location.origin, data: { win7: 'failed', why: 'Testing' } })); });
+  await pic(p, 'originals-failed');
+  await p.getByRole('button', { name: 'Play the other version' }).click();
+  ok('the other version opens instead', (await gone(p.locator('.stage.original'))) && (await seen(win(p, 'Solitaire').locator('.card'))));
+  await open('original games');
+  await w.getByRole('button', { name: 'Remove my games' }).click();
+  ok('forgotten when asked', await soon(async () => (await w.locator('.yes').count()) === 0));
+  rmSync(folder, { recursive: true, force: true });
+  rmSync(none, { recursive: true, force: true });
+});
+
 T('winkeys', async (p) => {
   const k = (c) => p.keyboard.press(`Control+Alt+${c}`);
   await k('e');
@@ -1412,6 +1452,7 @@ await Promise.all(
       const p = await ctx.newPage();
       const errs = [];
       p.setDefaultTimeout(process.env.SLOW ? 25000 : 7000);
+      p.setDefaultNavigationTimeout(40000);
       // SLOW=4 pretends the machine is four times slower, like the ones GitHub lends out
       if (process.env.SLOW) await (await ctx.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.SLOW });
       p.on('pageerror', (e) => errs.push(e.message));

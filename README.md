@@ -34,6 +34,7 @@
 - [Without the mouse](#without-the-mouse)
 - [The programs](#the-programs)
 - [The games](#the-games)
+- [The original games](#the-original-games)
 - [How it works](#how-it-works)
 - [Run it locally](#run-it-locally)
 - [Tests](#tests)
@@ -65,6 +66,7 @@ It is also an honest engineering exercise: a window manager, a taskbar, a file e
 8. Press <kbd>F1</kbd> and put the mouse away.
 9. Play **DOOM**. It is the real one from 1993, running in the browser.
 10. Open **GTA Vice City**, survive the installer, and drive through **Palm City**.
+11. Still have the games from a real Windows 7? Open **Original Games** and [play those](#the-original-games).
 
 There are **33 hidden things**. *Start > Games > Hidden Things* keeps count and gives hints. Old habits help.
 
@@ -152,6 +154,24 @@ The *Games* folder has the same line-up as on a Windows 7 PC. Microsoft's own pr
 
 ---
 
+## The original games
+
+<img src="docs/originals.webp" alt="The Original Games window: all eight games found, each marked Original" width="400" align="right">
+
+If you own the games that came with Windows 7, the real programs run here too, in the same windows: Solitaire, Spider Solitaire, FreeCell, Hearts, Minesweeper, Mahjong Titans, Chess Titans and Purble Place.
+
+1. Open *Start > Games > Original Games*.
+2. Choose the folder. On a 64-bit Windows 7 it is `C:\Program Files\Microsoft Games`.
+3. Start a game as usual. Untick *Play the originals* to go back to mine.
+
+They keep their own menus, sounds, statistics and saved games. The files stay in your browser and are never uploaded, and this repository has none of them.
+
+It needs a recent Chrome or Edge on a computer with 8 GB of memory. One game takes about 2.5 GB while it is open, so only one runs at a time. The first start downloads the part that runs them.
+
+<br clear="right">
+
+---
+
 ## How it works
 
 ```mermaid
@@ -180,6 +200,7 @@ flowchart TB
 - **Games in two halves.** The rules live in plain modules in [`src/games`](src/games) that know nothing about the screen, so they can be tested without a browser. The ones that move run at a steady 60 steps a second on a canvas ([`stage.js`](src/lib/stage.js)) and pause when another window is in front.
 - **Chess in 3D.** The board is drawn with three.js, and the pieces are turned on a lathe from a handful of points, so there are no model files ([`chessScene.js`](src/lib/chessScene.js)). The same 64 squares are real buttons underneath, for the keyboard and for screen readers.
 - **DOOM in DOSBox.** [`Doom.jsx`](src/components/apps/Doom.jsx) starts DOSBox, compiled to WebAssembly by the js-dos project, in a worker. It passes keys and mouse in and takes pictures and sound out, and the sound goes through the same mixer as everything else.
+- **Windows programs in a browser.** The original games run on [gex](https://github.com/HeyPuter/gex): a 64-bit processor in WebAssembly with Wine on top, drawing through WebGPU. [`play.js`](public/win7/play.js) starts one game, fits it into its window, puts the desktop's volume in front of its sound and keeps its scores. Before that, [`words.js`](src/lib/words.js) joins the program with its language file, which Wine would not find. The engine needs shared memory, so its page is isolated on its own ([`vercel.json`](vercel.json)); if it runs out of memory, only that window stops.
 - **Programs load when opened**, so the desktop itself stays light.
 - **One source of content.** Bio, skills, education and projects live in [`portfolioData.js`](src/data/portfolioData.js). About Me, Explorer, Messenger, the retro web pages and the phone page all read from it.
 - **Phones get a page, not a tiny desktop.** On a small screen the same content appears as one simple Windows 7 style window.
@@ -204,7 +225,7 @@ No keys are needed. The song list for Spicetify (titles, artists, covers and one
 
 ## Tests
 
-304 checks. 25 of them test the rules without a browser: the known opening counts for chess, known FreeCell deals, all six Mahjong layouts, whole days in the cake kitchen, hundreds of rounds of Hearts, a robot at the pinball table, a minute of rush hour in Palm City. The other 279 use the built desktop the way a visitor does, in a real Chrome: starting up, moving and snapping windows, rearranging the taskbar, following every kind of link, listening to the level meters, working without a mouse, searching, deleting and restoring files, playing the games (DOOM too), finding hidden things, and opening the page on a phone.
+323 checks. 29 of them test the rules without a browser: the known opening counts for chess, known FreeCell deals, all six Mahjong layouts, whole days in the cake kitchen, hundreds of rounds of Hearts, a robot at the pinball table, a minute of rush hour in Palm City. The other 294 use the built desktop the way a visitor does, in a real Chrome: starting up, moving and snapping windows, rearranging the taskbar, following every kind of link, listening to the level meters, working without a mouse, searching, deleting and restoring files, playing the games (DOOM too), handing over a folder of originals, finding hidden things, and opening the page on a phone.
 
 ```bash
 npm run build
@@ -233,6 +254,8 @@ src/
   styles/        Aero, keyboard and sound, programs, effects
 public/          icons, wallpapers, playing cards, album covers, resume.pdf
   doom/          the shareware files and the DOS machine, with their own licences
+  win7/          the page that runs a visitor's own Windows 7 games, and its engine with its own licences
+tools/           how the engine was made smaller
 tests/           the rules, and the desktop used by a robot
 ```
 
@@ -242,7 +265,7 @@ tests/           the rules, and the desktop used by a robot
 
 ## Privacy
 
-Where you left your icons and settings, what you wrote in the guestbook and any sound files you chose are remembered in your own browser only. There are no accounts and no form that sends anything anywhere.
+Where you left your icons and settings, what you wrote in the guestbook and any sound files or games you chose are remembered in your own browser only. There are no accounts and no form that sends anything anywhere.
 
 ---
 
@@ -252,6 +275,6 @@ Made by **Ahmad Maruf Hossain** ([@SpicyFalcon619](https://github.com/SpicyFalco
 
 The Windows 7 look is a tribute; this project is not connected to Microsoft. The icons are the real ones and stay the property of their owners: Microsoft for Windows, Adobe for the PDF file, Spotify for its logo. *Grand Theft Auto: Vice City* and its icon belong to Rockstar Games and Take-Two; the setup on the desktop is a joke and installs nothing. *Palm City* is my own small game with its own city, code, pictures and music. Only the cheat codes are borrowed.
 
-*DOOM* is © 1993-1995 id Software; the shareware version is included unchanged, as its installer asks. It runs in DOSBox through [js-dos](https://github.com/caiiiycuk/js-dos) (GPL-2.0, see [`public/doom`](public/doom)). The kings, queens and jacks are Byron Knoll's [public domain cards](https://github.com/hayeah/playing-cards-assets). The 3D board uses [three.js](https://threejs.org) (MIT).
+*DOOM* is © 1993-1995 id Software; the shareware version is included unchanged, as its installer asks. It runs in DOSBox through [js-dos](https://github.com/caiiiycuk/js-dos) (GPL-2.0, see [`public/doom`](public/doom)). The original games run on [gex](https://github.com/HeyPuter/gex) by Puter Technologies (AGPL-3.0) and [Wine](https://www.winehq.org) (LGPL-2.1 or later); [`public/win7/engine`](public/win7/engine) lists what was changed. The games themselves belong to Microsoft and are not included. The kings, queens and jacks are Byron Knoll's [public domain cards](https://github.com/hayeah/playing-cards-assets). The 3D board uses [three.js](https://threejs.org) (MIT).
 
 Music in the player belongs to its artists.
