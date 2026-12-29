@@ -188,6 +188,6 @@ lay();
 addEventListener('mousedown', (e) => { if (e.isTrusted) say('touched'); }, true);
 setInterval(() => say('beat'), 2000); // a page that ran out of memory cannot say so, but it falls silent
 run().catch((e) => {
-  console.error(e);
+  if (e instanceof Told) console.info(e.message); else console.error(e);
   say('failed', { why: e instanceof Told ? e.message : 'The original game could not start. Check the connection and open it again.' });
 });
