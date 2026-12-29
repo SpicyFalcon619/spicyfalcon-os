@@ -15,7 +15,7 @@ const project = (id) => { const p = projects.find((x) => x.id === id); return { 
 const FALCON = [
   [/\b(hi|hello|hey|yo|salam|assalam\w*|asl)\b/, () => pick(['hey! welcome to my PC :)', 'hello hello. mind the toolbars', 'walaikum assalam / hey. make yourself at home'])],
   [/shetu|maternity|leave/, () => project('shetu')], [/nestly|housing|flat|mess\b/, () => project('uiunest')], [/otium|movie|anime|library/, () => project('otium')],
-  [/phyto|plant|leaf/, () => project('phytocast')], [/wastopia|blockchain/, () => project('wastopia')], [/drawer|notes|university|uiu/, () => project('drawer-378')], [/mandela|horror/, () => project('mandela-catalogue')], [/youtube|deepnote/, () => project('yt-deepnote')], [/java|guide|learn/, () => project('field-guides')],
+  [/phyto|plant|leaf/, () => project('phytocast')], [/wastopia|blockchain/, () => project('wastopia')], [/drawer|notes|university|uiu/, () => project('drawer-378')], [/mandela|horror/, () => project('mandela-catalogue')], [/youtube|notehead|deepnote/, () => project('notehead')], [/java|guide|learn/, () => project('field-guides')],
   [/project|built|build|work|portfolio/, () => ({ text: 'the ones I would show first: Shetu, Nestly and Otium. ask me about any of them, or open the folder.', link: ['My Projects', () => launch('explorer', { path: 'projects' })] })],
   [/resume|cv|hire|job|intern/, () => ({ text: 'ooh, a serious person. here, one page, no Comic Sans.', link: ['Resume.pdf', () => launch('pdf')] })],
   [/mail|contact|reach|talk/, () => ({ text: `the real me reads mail: ${personal.email}`, link: ['Write an e-mail', writeMail] })],

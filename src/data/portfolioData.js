@@ -121,12 +121,12 @@ Right now I'm learning deep learning with PyTorch and working towards full AI ap
       icon: '/assets/icons/recycle.png'
     },
     {
-      id: 'yt-deepnote',
-      name: 'YT-DeepNote',
+      id: 'notehead',
+      name: 'Notehead',
       type: 'Chrome Extension',
-      description: 'A companion for learning on YouTube: timestamped Markdown notes, precision bookmarks, video screenshots, and one-click sync of the whole session to a Notion workspace.',
+      description: 'Notes for YouTube that remember when you wrote them: every line keeps its time, one key puts the video frame into the note, and the whole note goes to Markdown or Notion. Called YT DeepNote before version 2.1.',
       tags: ['JavaScript', 'Chrome Extension', 'Notion API'],
-      link: 'https://github.com/SpicyFalcon619/YT-DeepNote',
+      link: 'https://github.com/SpicyFalcon619/notehead',
       icon: '/assets/icons/explorer.png'
     },
     {
