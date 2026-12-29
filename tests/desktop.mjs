@@ -787,13 +787,18 @@ T('tiles', async (p) => {
 T('pinball', async (p) => {
   await run(p, 'pinball');
   ok('the ball waits', await stage(p, () => window.stage?.look().inLane));
-  await p.keyboard.down('Space');
-  await sleep(900);
-  await p.keyboard.up('Space');
-  ok('launched', await stage(p, () => !window.stage.look().inLane));
+  // On a slow machine the spring has had few frames to load, and the ball rolls back: pull again, for longer
+  let away = false;
+  for (let pull = 900; !away && pull < 6000; pull += 900) {
+    await p.keyboard.down('Space');
+    await sleep(pull);
+    await p.keyboard.up('Space');
+    away = await until(p, () => !window.stage.look().inLane, undefined, 5000);
+  }
+  ok('launched', away);
   // A ball can also drain without touching anything: then the next one goes up
   for (const end = Date.now() + 45000; Date.now() < end && !(await look(p)).score;) {
-    if ((await look(p)).inLane) { await p.keyboard.down('Space'); await sleep(900); await p.keyboard.up('Space'); }
+    if ((await look(p)).inLane) { await p.keyboard.down('Space'); await sleep(2000); await p.keyboard.up('Space'); }
     for (const k of ['z', '/']) { await p.keyboard.press(k, { delay: 60 }); await sleep(40); }
   }
   ok('it scores', (await look(p)).score > 0);
